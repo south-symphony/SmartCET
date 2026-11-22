@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartCET - 单词查询</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Microsoft YaHei", sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            padding: 16px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+            .header h1 {
+                font-size: 20px;
+            }
+
+        .back-btn {
+            color: #fff;
+            text-decoration: none;
+            padding: 6px 14px;
+            border: 1px solid #fff;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 10px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 16px;
+            border-left: 4px solid #667eea;
+            padding-left: 10px;
+        }
+
+        .search-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        select, input {
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        input {
+            flex: 1;
+        }
+
+            select:focus, input:focus {
+                border-color: #667eea;
+            }
+
+        .search-btn {
+            padding: 0 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+            .search-btn:disabled {
+                opacity: 0.6;
+                cursor: not-allowed;
+            }
+
+        .word-head {
+            display: flex;
+            align-items: baseline;
+            gap: 20px;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .word-name {
+            font-size: 32px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .word-phonetic {
+            font-size: 16px;
+            color: #666;
+            font-family: "Times New Roman", serif;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #333;
+            margin: 18px 0 10px;
+        }
+
+        .meaning-list {
+            line-height: 2;
+            color: #333;
+            padding-left: 20px;
+        }
+
+        .example-box {
+            padding: 14px;
+            background: #f0f3ff;
+            border-radius: 6px;
+            line-height: 1.8;
+            color: #333;
+            font-style: italic;
+        }
+
+        .derivative-list {
+            line-height: 2;
+            color: #555;
+            padding-left: 20px;
+        }
+
+        .result-area {
+            display: none;
+        }
+
+        .empty {
+            text-align: center;
+            color: #999;
+            padding: 30px 0;
+        }
+
+       
+        @media (max-width: 768px) {
+            .header {
+                padding: 12px 16px;
+            }
+
+            .header h1 {
+                font-size: 17px;
+            }
+
+            .back-btn {
+                padding: 5px 10px;
+                font-size: 13px;
+            }
+
+            .container {
+                max-width: 100%;
+                margin: 16px auto;
+                padding: 0 12px;
+            }
+
+            .card {
+                padding: 16px;
+                margin-bottom: 16px;
+            }
+
+            .card-title {
+                font-size: 16px;
+                margin-bottom: 12px;
+            }
+
+            .search-row {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            select, input, .search-btn {
+                width: 100%;
+                height: 44px;
+                font-size: 15px;
+            }
+
+            .search-btn {
+                padding: 0;
+            }
+
+            .word-head {
+                flex-wrap: wrap;
+                gap: 10px;
+                margin-bottom: 16px;
+                padding-bottom: 12px;
+            }
+
+            .word-name {
+                font-size: 26px;
+            }
+
+            .word-phonetic {
+                font-size: 15px;
+            }
+
+            .section-title {
+                font-size: 15px;
+                margin: 16px 0 8px;
+            }
+
+            .meaning-list, .derivative-list {
+                font-size: 14px;
+                padding-left: 18px;
+            }
+
+            .example-box {
+                font-size: 13px;
+                padding: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>单词智能查询</h1>
+        <a href="index.html" class="back-btn">返回首页</a>
+    </div>
+
+    <div class="container">
+       
+        <div class="card">
+            <div class="card-title">查询单词</div>
+            <div class="search-row">
+                <select id="wordLevel">
+                    <option value="CET4">四级</option>
+                    <option value="CET6">六级</option>
+                </select>
+                <input type="text" id="wordInput" placeholder="输入英文单词，例如：approach">
+                <button class="search-btn" id="searchBtn" onclick="searchWord()">查询</button>
+            </div>
+        </div>
+
+       
+        <div class="card result-area" id="resultCard">
+            <div class="word-head">
+                <div class="word-name" id="wordName"></div>
+                <div class="word-phonetic" id="wordPhonetic"></div>
+            </div>
+
+            <div class="section-title">词义</div>
+            <ul class="meaning-list" id="meaningList"></ul>
+
+            <div class="section-title">例句</div>
+            <div class="example-box" id="exampleBox"></div>
+
+            <div class="section-title">派生词</div>
+            <ul class="derivative-list" id="derivativeList"></ul>
+        </div>
+    </div>
+
+    <script>
+        const BASE_URL = "http://127.0.0.1:8000";
+        const userInfo = JSON.parse(localStorage.getItem('userInfo') || 'null');
+        if (!userInfo) {
+        alert('请先登录');
+        window.location.href = 'login.html';
+        }
+
+        // 回车快捷查询
+        document.getElementById('wordInput').onkeydown = function(e) {
+        if (e.key === 'Enter') {
+        searchWord();
+        }
+        }
+
+        function searchWord() {
+        const word = document.getElementById('wordInput').value.trim();
+        const level = document.getElementById('wordLevel').value;
+        const btn = document.getElementById('searchBtn');
+
+        if (!word) {
+        alert('请输入单词');
+        return;
+        }
+
+        btn.disabled = true;
+        btn.innerText = '查询中...';
+
+        fetch(`${BASE_URL}/test/word?word=${encodeURIComponent(word)}&level=${level}`)
+        .then(res => res.json())
+        .then(data => {
+        if (data.code === 0) {
+        renderResult(data.data);
+        } else {
+        alert('查询失败：' + data.message);
+        }
+        })
+        .catch(err => {
+        alert('网络错误，请检查后端服务是否启动');
+        })
+        .finally(() => {
+        btn.disabled = false;
+        btn.innerText = '查询';
+        });
+        }
+
+        function renderResult(data) {
+        document.getElementById('resultCard').style.display = 'block';
+        document.getElementById('wordName').innerText = data.word;
+        document.getElementById('wordPhonetic').innerText = data.phonetic;
+
+        // 词义
+        let meaningHtml = '';
+        data.meaning.forEach(item => {
+        meaningHtml += `<li>${item}</li>`;
+        });
+        document.getElementById('meaningList').innerHTML = meaningHtml;
+
+        // 例句
+        document.getElementById('exampleBox').innerText = data.example;
+
+        // 派生词
+        let deriHtml = '';
+        data.derivative.forEach(item => {
+        deriHtml += `<li>${item}</li>`;
+        });
+        document.getElementById('derivativeList').innerHTML = deriHtml;
+        }
+    </script>
+</body>
+</html>

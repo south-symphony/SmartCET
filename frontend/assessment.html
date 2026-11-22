@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartCET - 入学测评</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Microsoft YaHei", sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            padding: 16px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+            .header h1 {
+                font-size: 20px;
+            }
+
+        .back-btn {
+            color: #fff;
+            text-decoration: none;
+            padding: 6px 14px;
+            border: 1px solid #fff;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 10px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 16px;
+            border-left: 4px solid #667eea;
+            padding-left: 10px;
+        }
+
+        .form-item {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+        }
+
+            select:focus {
+                border-color: #667eea;
+            }
+
+        .tip {
+            font-size: 12px;
+            color: #999;
+            margin-top: 4px;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+            .submit-btn:disabled {
+                opacity: 0.6;
+                cursor: not-allowed;
+            }
+
+     
+        .quiz-progress-text {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #eee;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .progress-inner {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 4px;
+            transition: width 0.3s;
+        }
+
+        .quiz-q {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 18px;
+            line-height: 1.6;
+        }
+
+        .option-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option-btn {
+            padding: 14px 16px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: #fff;
+            text-align: left;
+            font-size: 15px;
+            cursor: pointer;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            transition: all 0.2s;
+        }
+
+            .option-btn .letter {
+                width: 26px;
+                height: 26px;
+                line-height: 26px;
+                text-align: center;
+                border-radius: 50%;
+                background: #f0f3ff;
+                color: #667eea;
+                font-weight: bold;
+                flex-shrink: 0;
+            }
+
+            .option-btn.selected {
+                border-color: #667eea;
+                background: #f0f3ff;
+                color: #667eea;
+                font-weight: bold;
+            }
+
+                .option-btn.selected .letter {
+                    background: #667eea;
+                    color: #fff;
+                }
+
+        .quiz-nav {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .nav-btn {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #667eea;
+            background: #fff;
+            color: #667eea;
+            border-radius: 6px;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+            .nav-btn.primary {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                color: #fff;
+                border: none;
+            }
+
+            .nav-btn:disabled {
+                opacity: 0.5;
+                cursor: not-allowed;
+            }
+
+        .result-area {
+            display: none;
+        }
+
+        .level-tag {
+            display: inline-block;
+            padding: 6px 16px;
+            background: #f0f3ff;
+            color: #667eea;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 16px;
+            margin-bottom: 16px;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #333;
+            margin: 18px 0 10px;
+        }
+
+        .weak-tags {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        .weak-tag {
+            padding: 4px 12px;
+            background: #fff1f0;
+            color: #ff4d4f;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+
+        .summary-box, .plan-box {
+            padding: 14px;
+            background: #f9f9f9;
+            border-radius: 6px;
+            line-height: 1.8;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .task-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin: 16px 0;
+        }
+
+        .task-item {
+            text-align: center;
+            padding: 16px;
+            background: #f0f3ff;
+            border-radius: 8px;
+        }
+
+            .task-item .num {
+                font-size: 24px;
+                font-weight: bold;
+                color: #667eea;
+            }
+
+            .task-item .label {
+                font-size: 13px;
+                color: #666;
+                margin-top: 4px;
+            }
+
+       
+        @media (max-width: 768px) {
+            .header {
+                padding: 12px 16px;
+            }
+
+            .header h1 {
+                font-size: 17px;
+            }
+
+            .back-btn {
+                padding: 5px 10px;
+                font-size: 13px;
+            }
+
+            .container {
+                max-width: 100%;
+                margin: 16px auto;
+                padding: 0 12px;
+            }
+
+            .card {
+                padding: 16px;
+                margin-bottom: 16px;
+            }
+
+            .card-title {
+                font-size: 16px;
+                margin-bottom: 12px;
+            }
+
+            .form-item {
+                margin-bottom: 16px;
+            }
+
+            select {
+                height: 44px;
+                font-size: 15px;
+            }
+
+            .submit-btn {
+                height: 46px;
+                font-size: 16px;
+            }
+
+            .quiz-q {
+                font-size: 16px;
+            }
+
+            .option-btn {
+                padding: 12px 14px;
+                font-size: 14px;
+            }
+
+            .level-tag {
+                font-size: 15px;
+                padding: 5px 14px;
+            }
+
+            .section-title {
+                font-size: 15px;
+                margin: 16px 0 8px;
+            }
+
+            .summary-box, .plan-box {
+                font-size: 13px;
+                padding: 12px;
+            }
+
+            .task-grid {
+                grid-template-columns: 1fr;
+                gap: 10px;
+                margin: 12px 0;
+            }
+
+            .task-item {
+                padding: 12px;
+            }
+
+            .task-item .num {
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>入学测评</h1>
+        <a href="index.html" class="back-btn">返回首页</a>
+    </div>
+
+    <div class="container">
+       
+        <div class="card" id="formCard">
+            <div class="card-title">词汇能力测评（共 15 题）</div>
+
+            <div class="form-item">
+                <label>备考目标</label>
+                <select id="targetLevel" onchange="loadQuestions()">
+                    <option value="CET4">英语四级</option>
+                    <option value="CET6">英语六级</option>
+                </select>
+            </div>
+
+            <div class="quiz-progress-text">
+                <span id="progressText">第 1 / 15 题</span>
+                <span id="scoreHint">选择最符合中文释义的英文单词</span>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-inner" id="progressInner" style="width: 6.7%;"></div>
+            </div>
+
+            <div class="quiz-q" id="questionText"></div>
+            <div class="option-list" id="optionList"></div>
+
+            <div class="quiz-nav">
+                <button class="nav-btn" id="prevBtn" onclick="goPrev()">上一题</button>
+                <button class="nav-btn primary" id="nextBtn" onclick="goNext()">下一题</button>
+            </div>
+        </div>
+
+     
+        <div class="card result-area" id="resultCard">
+            <div class="card-title">测评结果 & 备考计划</div>
+
+            <div class="level-tag" id="abilityLevel"></div>
+
+            <div class="section-title">薄弱模块</div>
+            <div class="weak-tags" id="weakTags"></div>
+
+            <div class="section-title">学情总评</div>
+            <div class="summary-box" id="summaryText"></div>
+
+            <div class="section-title">每日学习任务</div>
+            <div class="task-grid" id="taskGrid"></div>
+
+            <div class="section-title">详细计划说明</div>
+            <div class="plan-box" id="planDesc"></div>
+
+            <button class="submit-btn" style="margin-top:20px;" onclick="window.location.href='index.html'">返回首页查看计划</button>
+        </div>
+    </div>
+
+    <script>
+        const BASE_URL = "http://127.0.0.1:8000";
+        const userInfo = JSON.parse(localStorage.getItem('userInfo') || 'null');
+        if (!userInfo) {
+            alert('请先登录');
+            window.location.href = 'login.html';
+        }
+
+        // 本地兜底题库：智能体出题失败或返回不足时使用，answer 为正确选项下标
+        const FALLBACK_QUESTIONS = [
+            { question: "忽略；忽视", options: ["ignore", "regard", "remark", "remind"], answer: 0 },
+            { question: "获得；取得", options: ["require", "acquire", "inquire", "admire"], answer: 1 },
+            { question: "环境；周围状况", options: ["equipment", "settlement", "environment", "statement"], answer: 2 },
+            { question: "充足的；足够的", options: ["accurate", "adequate", "urgent", "delicate"], answer: 1 },
+            { question: "特征；特点", options: ["future", "feature", "figure", "fracture"], answer: 1 },
+            { question: "建立；创立", options: ["establish", "estimate", "evaluate", "escape"], answer: 0 },
+            { question: "明显的；显而易见的", options: ["obscure", "obvious", "objective", "occasional"], answer: 1 },
+            { question: "贡献；捐献", options: ["distribute", "construct", "contribute", "compare"], answer: 2 },
+            { question: "优先；优先权", options: ["privacy", "priority", "property", "prosperity"], answer: 1 },
+            { question: "坚持；坚决主张", options: ["consist", "persist", "assist", "insist"], answer: 3 },
+            { question: "探索；探究", options: ["exploit", "explore", "explode", "export"], answer: 1 },
+            { question: "方便的；便利的", options: ["confident", "consistent", "convenient", "conservative"], answer: 2 },
+            { question: "减少；降低", options: ["produce", "reduce", "refuse", "reveal"], answer: 1 },
+            { question: "影响；作用", options: ["influence", "invoice", "intelligence", "instrument"], answer: 0 },
+            { question: "必要的；必需的", options: ["potential", "essential", "eventual", "influential"], answer: 1 }
+        ];
+
+        const LETTERS = ["A", "B", "C", "D"];
+        let QUESTIONS = [];
+        let currentIndex = 0;
+        let answers = [];
+
+        // 从后端拉取智能体生成的测评题目，失败则回退本地兜底题库
+        function loadQuestions() {
+            const level = document.getElementById('targetLevel').value;
+            document.getElementById('questionText').innerText = '题目加载中...';
+            document.getElementById('optionList').innerHTML = '';
+            fetch(`${BASE_URL}/api/assessment/questions?level=${level}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.code === 0 && data.data && Array.isArray(data.data.questions) && data.data.questions.length === 15) {
+                        QUESTIONS = data.data.questions;
+                    } else {
+                        QUESTIONS = FALLBACK_QUESTIONS.slice();
+                    }
+                    resetQuiz();
+                })
+                .catch(() => {
+                    QUESTIONS = FALLBACK_QUESTIONS.slice();
+                    resetQuiz();
+                });
+        }
+
+        function resetQuiz() {
+            currentIndex = 0;
+            answers = new Array(QUESTIONS.length).fill(null);
+            renderQuestion();
+        }
+
+        // 渲染当前题目
+        function renderQuestion() {
+            const q = QUESTIONS[currentIndex];
+            const total = QUESTIONS.length;
+
+            document.getElementById('progressText').innerText = `第 ${currentIndex + 1} / ${total} 题`;
+            document.getElementById('progressInner').style.width = `${((currentIndex + 1) / total) * 100}%`;
+            document.getElementById('questionText').innerText = q.question || q.q;
+
+            const list = document.getElementById('optionList');
+            list.innerHTML = '';
+            q.options.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn' + (answers[currentIndex] === i ? ' selected' : '');
+                btn.innerHTML = `<span class="letter">${LETTERS[i]}</span><span>${opt}</span>`;
+                btn.onclick = () => selectOption(i);
+                list.appendChild(btn);
+            });
+
+            // 上一题按钮：第一题禁用
+            document.getElementById('prevBtn').disabled = currentIndex === 0;
+
+            // 最后一题按钮变为提交
+            const nextBtn = document.getElementById('nextBtn');
+            if (currentIndex === total - 1) {
+                nextBtn.innerText = '提交测评并生成计划';
+            } else {
+                nextBtn.innerText = '下一题';
+            }
+        }
+
+        // 选择选项
+        function selectOption(i) {
+            answers[currentIndex] = i;
+            renderQuestion();
+        }
+
+        // 上一题
+        function goPrev() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                renderQuestion();
+            }
+        }
+
+        // 下一题 / 提交
+        function goNext() {
+            if (answers[currentIndex] === null) {
+                alert('请先选择一个选项');
+                return;
+            }
+            if (currentIndex < QUESTIONS.length - 1) {
+                currentIndex++;
+                renderQuestion();
+            } else {
+                submitAssessment();
+            }
+        }
+
+        // 提交测评：按答对率换算后传给后端
+        function submitAssessment() {
+            // 校验是否全部作答
+            const unanswered = answers.findIndex(a => a === null);
+            if (unanswered !== -1) {
+                currentIndex = unanswered;
+                renderQuestion();
+                alert('还有题目未作答，请完成后再提交');
+                return;
+            }
+
+            const correct = answers.filter((a, i) => a === QUESTIONS[i].answer).length;
+            const vocab_accuracy = correct / QUESTIONS.length;
+            // 阅读、写作按词汇水平近似映射，每日学习时长取默认 40 分钟
+            const reading_accuracy = vocab_accuracy;
+            const writing_score = Math.round(vocab_accuracy * 15 * 10) / 10;
+            const daily_minutes = 40;
+            const target_level = document.getElementById('targetLevel').value;
+            const btn = document.getElementById('nextBtn');
+
+            btn.disabled = true;
+            btn.innerText = '分析中，请稍候...';
+
+            fetch(`${BASE_URL}/api/assessment/submit`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    user_id: userInfo.user_id,
+                    target_level,
+                    vocab_accuracy,
+                    reading_accuracy,
+                    writing_score,
+                    daily_minutes
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.code === 0) {
+                    renderResult(data.data);
+                } else {
+                    alert('生成失败：' + data.message);
+                }
+            })
+            .catch(err => {
+                alert('网络错误，请检查后端服务是否启动');
+            })
+            .finally(() => {
+                btn.disabled = false;
+                btn.innerText = '提交测评并生成计划';
+            });
+        }
+
+        function renderResult(data) {
+            document.getElementById('formCard').style.display = 'none';
+            document.getElementById('resultCard').style.display = 'block';
+
+            const assessment = data.assessment;
+            const plan = data.study_plan;
+
+            document.getElementById('abilityLevel').innerText = '能力层级：' + assessment.ability_level;
+
+            // 薄弱模块标签
+            let weakHtml = '';
+            assessment.weak_module.forEach(item => {
+                weakHtml += `<span class="weak-tag">${item}</span>`;
+            });
+            document.getElementById('weakTags').innerHTML = weakHtml;
+
+            document.getElementById('summaryText').innerText = assessment.summary;
+
+            // 每日任务
+            document.getElementById('taskGrid').innerHTML = `
+            <div class="task-item">
+            <div class="num">${plan.daily_task.new_word_count}</div>
+            <div class="label">每日新词</div>
+            </div>
+            <div class="task-item">
+            <div class="num">${plan.daily_task.review_word_count}</div>
+            <div class="label">每日复习</div>
+            </div>
+            <div class="task-item">
+            <div class="num">${plan.daily_task.essay_frequency}</div>
+            <div class="label">作文频率</div>
+            </div>
+            `;
+
+            document.getElementById('planDesc').innerText = plan.plan_description;
+        }
+
+        // 初始化：拉取智能体生成的题目
+        loadQuestions();
+    </script>
+</body>
+</html>

@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartCET - 登录注册</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Microsoft YaHei", sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            background: #fff;
+            width: 400px;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        .tabs {
+            display: flex;
+            margin-bottom: 30px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 12px 0;
+            cursor: pointer;
+            color: #999;
+            font-size: 16px;
+        }
+
+            .tab.active {
+                color: #667eea;
+                border-bottom: 2px solid #667eea;
+                font-weight: bold;
+            }
+
+        .form-item {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 14px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+        }
+
+            input:focus {
+                border-color: #667eea;
+            }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+            .btn:hover {
+                opacity: 0.9;
+            }
+
+        .tip {
+            margin-top: 15px;
+            text-align: center;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .success {
+            color: #52c41a;
+        }
+
+        .error {
+            color: #ff4d4f;
+        }
+
+       
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 0;
+            }
+
+            .container {
+                width: 90%;
+                max-width: 360px;
+                padding: 28px 22px;
+                border-radius: 12px;
+            }
+
+            .tabs {
+                margin-bottom: 22px;
+            }
+
+            .tab {
+                font-size: 15px;
+                padding: 10px 0;
+            }
+
+            .form-item {
+                margin-bottom: 16px;
+            }
+
+            input, select {
+                height: 44px;
+                font-size: 15px;
+            }
+
+            .btn {
+                height: 46px;
+                font-size: 16px;
+                margin-top: 6px;
+            }
+
+            .tip {
+                font-size: 13px;
+                margin-top: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="tabs">
+            <div class="tab active" id="loginTab">登录</div>
+            <div class="tab" id="registerTab">注册</div>
+        </div>
+
+      
+        <div id="loginForm">
+            <div class="form-item">
+                <label>用户名</label>
+                <input type="text" id="loginUsername" placeholder="请输入用户名">
+            </div>
+            <div class="form-item">
+                <label>密码</label>
+                <input type="password" id="loginPassword" placeholder="请输入密码">
+            </div>
+            <button class="btn" onclick="handleLogin()">登录</button>
+            <div class="tip" id="loginTip"></div>
+        </div>
+
+       
+        <div id="registerForm" style="display:none;">
+            <div class="form-item">
+                <label>用户名</label>
+                <input type="text" id="regUsername" placeholder="请输入用户名">
+            </div>
+            <div class="form-item">
+                <label>密码</label>
+                <input type="password" id="regPassword" placeholder="请输入密码">
+            </div>
+            <div class="form-item">
+                <label>备考目标</label>
+                <select id="regLevel">
+                    <option value="CET4">英语四级</option>
+                    <option value="CET6">英语六级</option>
+                </select>
+            </div>
+            <button class="btn" onclick="handleRegister()">注册</button>
+            <div class="tip" id="regTip"></div>
+        </div>
+    </div>
+
+    <script>
+        const BASE_URL = "http://127.0.0.1:8000";
+
+        // 登录后判定新老用户：查备考计划，有计划=老用户进首页，无计划=新用户去入学测评
+        function redirectAfterLogin(user) {
+        fetch(`${BASE_URL}/api/plan/current?user_id=${user.user_id}`)
+        .then(res => res.json())
+        .then(planData => {
+        if (planData.code === 0) {
+        // 已有备考计划，老用户 → 首页
+        window.location.href = 'index.html';
+        } else {
+        // 还没有备考计划，新用户 → 入学测评
+        window.location.href = 'assessment.html';
+        }
+        })
+        .catch(() => {
+        // 后端异常时保守进入首页
+        window.location.href = 'index.html';
+        });
+        }
+
+        // 切换标签
+        document.getElementById('loginTab').onclick = function() {
+        document.getElementById('loginTab').classList.add('active');
+        document.getElementById('registerTab').classList.remove('active');
+        document.getElementById('loginForm').style.display = 'block';
+        document.getElementById('registerForm').style.display = 'none';
+        }
+        document.getElementById('registerTab').onclick = function() {
+        document.getElementById('registerTab').classList.add('active');
+        document.getElementById('loginTab').classList.remove('active');
+        document.getElementById('registerForm').style.display = 'block';
+        document.getElementById('loginForm').style.display = 'none';
+        }
+
+        // 登录
+        function handleLogin() {
+        const username = document.getElementById('loginUsername').value;
+        const password = document.getElementById('loginPassword').value;
+        const tip = document.getElementById('loginTip');
+
+        if (!username || !password) {
+        tip.className = 'tip error';
+        tip.innerText = '请输入用户名和密码';
+        return;
+        }
+
+        fetch(`${BASE_URL}/api/user/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+        })
+        .then(res => res.json())
+        .then(data => {
+        if (data.code === 0) {
+        tip.className = 'tip success';
+        tip.innerText = '登录成功，正在进入...';
+        localStorage.setItem('userInfo', JSON.stringify(data.data));
+        // 登录后判定新老用户：有备考计划 → 首页；无计划（新用户）→ 入学测评
+        setTimeout(() => redirectAfterLogin(data.data), 500);
+
+        } else {
+        tip.className = 'tip error';
+        tip.innerText = data.message;
+        }
+        })
+        .catch(err => {
+        tip.className = 'tip error';
+        tip.innerText = '网络错误，请检查后端服务是否启动';
+        });
+        }
+
+        // 注册
+        function handleRegister() {
+        const username = document.getElementById('regUsername').value;
+        const password = document.getElementById('regPassword').value;
+        const target_level = document.getElementById('regLevel').value;
+        const tip = document.getElementById('regTip');
+
+        if (!username || !password) {
+        tip.className = 'tip error';
+        tip.innerText = '请输入用户名和密码';
+        return;
+        }
+
+        fetch(`${BASE_URL}/api/user/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password, target_level })
+        })
+        .then(res => res.json())
+        .then(data => {
+        if (data.code === 0) {
+        tip.className = 'tip success';
+        tip.innerText = '注册成功！请切换到登录';
+        } else {
+        tip.className = 'tip error';
+        tip.innerText = data.message;
+        }
+        })
+        .catch(err => {
+        tip.className = 'tip error';
+        tip.innerText = '网络错误，请检查后端服务是否启动';
+        });
+        }
+    </script>
+</body>
+</html>

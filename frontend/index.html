@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartCET - 学习首页</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Microsoft YaHei", sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+            .header h1 {
+                font-size: 22px;
+            }
+
+        .user-info {
+            font-size: 14px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 10px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 16px;
+            border-left: 4px solid #667eea;
+            padding-left: 10px;
+        }
+
+        .plan-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .plan-item {
+            background: #f0f3ff;
+            padding: 16px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+            .plan-item .num {
+                font-size: 28px;
+                font-weight: bold;
+                color: #667eea;
+            }
+
+            .plan-item .label {
+                font-size: 13px;
+                color: #666;
+                margin-top: 4px;
+            }
+
+        .plan-desc {
+            color: #555;
+            line-height: 1.8;
+            font-size: 14px;
+            background: #f9f9f9;
+            padding: 14px;
+            border-radius: 6px;
+        }
+
+        .func-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+
+
+
+        .func-card {
+            padding: 30px 20px;
+            text-align: center;
+            border: 1px solid #e8e8e8;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+            .func-card:hover {
+                border-color: #667eea;
+                transform: translateY(-2px);
+                box-shadow: 0 4px 16px rgba(102,126,234,0.15);
+            }
+
+            .func-card .icon {
+                font-size: 36px;
+                margin-bottom: 10px;
+            }
+
+            .func-card .name {
+                font-size: 16px;
+                font-weight: bold;
+                color: #333;
+            }
+
+        .empty {
+            text-align: center;
+            color: #999;
+            padding: 40px 0;
+        }
+
+       
+        @media (max-width: 768px) {
+            .header {
+                padding: 12px 16px;
+            }
+
+            .header h1 {
+                font-size: 16px;
+            }
+
+            .user-info {
+                font-size: 13px;
+            }
+
+            .user-info button {
+                padding: 5px 10px !important;
+                font-size: 13px !important;
+                margin-left: 10px !important;
+            }
+
+            .container {
+                max-width: 100%;
+                margin: 16px auto;
+                padding: 0 12px;
+            }
+
+            .card {
+                padding: 16px;
+                margin-bottom: 16px;
+            }
+
+            .card-title {
+                font-size: 16px;
+                margin-bottom: 12px;
+            }
+
+            .plan-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+                margin-bottom: 14px;
+            }
+
+            .plan-item {
+                padding: 12px 8px;
+            }
+
+            .plan-item .num {
+                font-size: 22px;
+            }
+
+            .plan-item .label {
+                font-size: 12px;
+            }
+
+            .plan-desc {
+                font-size: 13px;
+                padding: 12px;
+            }
+
+            .func-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 12px;
+            }
+
+            .func-card {
+                padding: 20px 10px;
+            }
+
+            .func-card .icon {
+                font-size: 28px;
+                margin-bottom: 8px;
+            }
+
+            .func-card .name {
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>SmartCET 智能四六级备考系统</h1>
+        <div class="user-info">
+            <span id="usernameDisplay">用户</span>
+            <button onclick="logout()" style="margin-left:16px;padding:6px 12px;background:#fff;border:none;border-radius:4px;cursor:pointer;color:#667eea;font-weight:bold;">退出登录</button>
+        </div>
+    </div>
+
+    <div class="container">
+     
+        <div class="card">
+            <div class="card-title">我的备考计划</div>
+            <div id="planContent">
+                <div class="empty">加载中...</div>
+            </div>
+        </div>
+
+     
+        <div class="card">
+            <div class="card-title">核心功能</div>
+            <div class="func-grid">
+                <div class="func-card" onclick="goEssay()">
+                    <div class="icon">✍️</div>
+                    <div class="name">作文智能批改</div>
+                </div>
+                <div class="func-card" onclick="goStudy()">
+                    <div class="icon">📖</div>
+                    <div class="name">单词学习</div>
+                </div>
+                <div class="func-card" onclick="goReview()">
+                    <div class="icon">🔁</div>
+                    <div class="name">单词复习</div>
+                </div>
+                <div class="func-card" onclick="goLibrary()">
+                    <div class="icon">📊</div>
+                    <div class="name">词库掌握</div>
+                </div>
+                <div class="func-card" onclick="goHistory()">
+                    <div class="icon">📚</div>
+                    <div class="name">学习记录</div>
+                </div>
+                <div class="func-card" onclick="goWord()">
+                    <div class="icon">🔍</div>
+                    <div class="name">单词查询</div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const BASE_URL = "http://127.0.0.1:8000";
+
+        // 检查登录状态
+        const userInfo = JSON.parse(localStorage.getItem('userInfo') || 'null');
+        if (!userInfo) {
+        alert('请先登录');
+        window.location.href = 'login.html';
+        } else {
+        document.getElementById('usernameDisplay').innerText = userInfo.username;
+        loadPlan();
+        }
+
+        // 加载当前备考计划
+        function loadPlan() {
+        fetch(`${BASE_URL}/api/plan/current?user_id=${userInfo.user_id}`)
+        .then(res => res.json())
+        .then(data => {
+        const box = document.getElementById('planContent');
+        if (data.code !== 0) {
+        // 没有备考计划（新用户），直接引导到入学测评页，不留在空首页
+        window.location.href = 'assessment.html';
+        return;
+        }
+        const plan = data.data;
+        box.innerHTML = `
+        <div class="plan-grid">
+        <div class="plan-item">
+        <div class="num">${plan.new_word_count}</div>
+        <div class="label">每日新词</div>
+        </div>
+        <div class="plan-item">
+        <div class="num">${plan.review_word_count}</div>
+        <div class="label">每日复习</div>
+        </div>
+        <div class="plan-item">
+        <div class="num">${plan.essay_frequency}</div>
+        <div class="label">作文频率</div>
+        </div>
+        <div class="plan-item">
+        <div class="num">${userInfo.target_level}</div>
+        <div class="label">备考目标</div>
+        </div>
+        </div>
+        <div class="plan-desc">${plan.plan_description}</div>
+        `;
+        })
+        .catch(() => {
+        document.getElementById('planContent').innerHTML = '<div class="empty">加载失败，请检查后端服务</div>';
+        });
+        }
+
+        // 退出登录
+        function logout() {
+        localStorage.removeItem('userInfo');
+        window.location.href = 'login.html';
+        }
+
+        // 功能跳转
+        function goEssay() {
+        window.location.href = 'essay.html';
+        }
+
+        function goStudy() {
+        window.location.href = 'study.html';
+        }
+
+        function goReview() {
+        window.location.href = 'review.html';
+        }
+
+        function goLibrary() {
+        window.location.href = 'library.html';
+        }
+
+        function goHistory() {
+        window.location.href = 'history.html';
+        }
+
+
+        function goWord() {
+        window.location.href = 'word.html';
+        }
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartCET - 词库掌握情况</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: "Microsoft YaHei", sans-serif; background: #f5f7fa; min-height: 100vh; }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff; padding: 16px 40px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .header h1 { font-size: 20px; }
+        .back-btn { color: #fff; text-decoration: none; padding: 6px 14px; border: 1px solid #fff; border-radius: 4px; font-size: 14px; }
+        .container { max-width: 900px; margin: 30px auto; padding: 0 20px; }
+        .card { background: #fff; border-radius: 10px; padding: 24px; margin-bottom: 24px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+        .card-title { font-size: 18px; font-weight: bold; color: #333; margin-bottom: 16px; border-left: 4px solid #667eea; padding-left: 10px; }
+
+        .tab-group { display: flex; gap: 12px; margin-bottom: 20px; }
+        .tab-btn { padding: 8px 22px; border: 1px solid #667eea; background: #fff; color: #667eea; border-radius: 20px; font-size: 14px; cursor: pointer; }
+        .tab-btn.active { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; border: none; }
+
+        .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 18px; }
+        .stat-item { background: #f0f3ff; padding: 16px; border-radius: 8px; text-align: center; }
+        .stat-item .num { font-size: 26px; font-weight: bold; color: #667eea; }
+        .stat-item .label { font-size: 13px; color: #666; margin-top: 4px; }
+
+        .progress-bar { width: 100%; height: 10px; background: #eee; border-radius: 5px; overflow: hidden; margin-bottom: 20px; }
+        .progress-inner { height: 100%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 5px; transition: width 0.3s; }
+        .progress-text { font-size: 13px; color: #666; margin-bottom: 8px; }
+
+        .word-list { display: flex; flex-direction: column; gap: 10px; }
+        .word-item { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border: 1px solid #eee; border-radius: 8px; gap: 12px; }
+        .word-item .left { flex: 1; }
+        .word-item .w { font-size: 16px; font-weight: bold; color: #333; }
+        .word-item .ph { font-size: 13px; color: #999; margin-left: 8px; }
+        .word-item .m { font-size: 13px; color: #666; margin-top: 4px; }
+        .tag { flex-shrink: 0; padding: 5px 12px; border-radius: 20px; font-size: 13px; }
+        .tag.mastered { background: #f6ffed; color: #52c41a; border: 1px solid #b7eb8a; }
+        .tag.unmastered { background: #fff1f0; color: #ff4d4f; border: 1px solid #ffa39e; }
+        .empty { text-align: center; color: #999; padding: 40px 0; }
+
+        @media (max-width: 768px) {
+            .header { padding: 12px 16px; }
+            .header h1 { font-size: 17px; }
+            .back-btn { padding: 5px 10px; font-size: 13px; }
+            .container { max-width: 100%; margin: 16px auto; padding: 0 12px; }
+            .card { padding: 16px; margin-bottom: 16px; }
+            .card-title { font-size: 16px; margin-bottom: 12px; }
+            .stat-grid { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+            .stat-item { padding: 12px 6px; }
+            .stat-item .num { font-size: 20px; }
+            .word-item { padding: 12px; }
+            .word-item .w { font-size: 15px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>词库掌握情况</h1>
+        <a href="index.html" class="back-btn">返回首页</a>
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <div class="card-title">四级 / 六级词库掌握统计</div>
+            <div class="tab-group">
+                <button class="tab-btn active" id="tabCET4" onclick="switchLevel('CET4')">英语四级</button>
+                <button class="tab-btn" id="tabCET6" onclick="switchLevel('CET6')">英语六级</button>
+            </div>
+
+            <div class="stat-grid">
+                <div class="stat-item"><div class="num" id="totalNum">0</div><div class="label">词库总数</div></div>
+                <div class="stat-item"><div class="num" id="masteredNum">0</div><div class="label">已掌握</div></div>
+                <div class="stat-item"><div class="num" id="unmasteredNum">0</div><div class="label">未掌握</div></div>
+            </div>
+            <div class="progress-text" id="progressText">掌握率 0%</div>
+            <div class="progress-bar"><div class="progress-inner" id="progressInner" style="width:0%;"></div></div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">单词明细</div>
+            <div class="word-list" id="wordList"><div class="empty">加载中...</div></div>
+        </div>
+    </div>
+
+    <script>
+        const BASE_URL = "http://127.0.0.1:8000";
+        const userInfo = JSON.parse(localStorage.getItem('userInfo') || 'null');
+        if (!userInfo) { alert('请先登录'); window.location.href = 'login.html'; }
+
+        let currentLevel = userInfo.target_level === 'CET6' ? 'CET6' : 'CET4';
+
+        function switchLevel(level) {
+            currentLevel = level;
+            document.getElementById('tabCET4').classList.toggle('active', level === 'CET4');
+            document.getElementById('tabCET6').classList.toggle('active', level === 'CET6');
+            loadLibrary();
+        }
+
+        function loadLibrary() {
+            fetch(`${BASE_URL}/api/word/library?user_id=${userInfo.user_id}&level=${currentLevel}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.code !== 0) { alert(data.message || '加载失败'); return; }
+                    const d = data.data;
+                    document.getElementById('totalNum').innerText = d.total;
+                    document.getElementById('masteredNum').innerText = d.mastered;
+                    document.getElementById('unmasteredNum').innerText = d.unmastered;
+                    const rate = d.total > 0 ? Math.round((d.mastered / d.total) * 100) : 0;
+                    document.getElementById('progressText').innerText = `掌握率 ${rate}%`;
+                    document.getElementById('progressInner').style.width = rate + '%';
+
+                    const list = document.getElementById('wordList');
+                    if (!d.words || d.words.length === 0) {
+                        list.innerHTML = '<div class="empty">该等级暂无词库数据</div>';
+                        return;
+                    }
+                    list.innerHTML = d.words.map(w => `
+                        <div class="word-item">
+                            <div class="left">
+                                <div><span class="w">${w.word}</span><span class="ph">${w.phonetic || ''}</span></div>
+                                <div class="m">${w.meaning}</div>
+                            </div>
+                            <span class="tag ${w.mastered ? 'mastered' : 'unmastered'}">${w.mastered ? '已掌握' : '未掌握'}</span>
+                        </div>
+                    `).join('');
+                })
+                .catch(() => { document.getElementById('wordList').innerHTML = '<div class="empty">加载失败，请检查后端服务</div>'; });
+        }
+
+        loadLibrary();
+    </script>
+</body>
+</html>

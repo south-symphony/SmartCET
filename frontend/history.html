@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartCET - 学习记录</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Microsoft YaHei", sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            padding: 16px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+            .header h1 {
+                font-size: 20px;
+            }
+
+        .back-btn {
+            color: #fff;
+            text-decoration: none;
+            padding: 6px 14px;
+            border: 1px solid #fff;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            background: #fff;
+            border-radius: 10px 10px 0 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 14px 0;
+            cursor: pointer;
+            color: #666;
+            font-size: 15px;
+        }
+
+            .tab.active {
+                color: #667eea;
+                border-bottom: 2px solid #667eea;
+                font-weight: bold;
+            }
+
+        .card {
+            background: #fff;
+            border-radius: 0 0 10px 10px;
+            padding: 20px 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+
+        .record-item {
+            padding: 16px;
+            border: 1px solid #eee;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+            .record-item:hover {
+                border-color: #667eea;
+                background: #f9faff;
+            }
+
+        .record-left {
+            flex: 1;
+        }
+
+        .record-title {
+            font-size: 15px;
+            color: #333;
+            font-weight: 500;
+            margin-bottom: 6px;
+        }
+
+        .record-meta {
+            font-size: 13px;
+            color: #999;
+        }
+
+        .record-score {
+            font-size: 22px;
+            font-weight: bold;
+            color: #667eea;
+            margin-right: 10px;
+        }
+
+        .empty {
+            text-align: center;
+            color: #999;
+            padding: 60px 0;
+        }
+       
+        .modal-mask {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal {
+            background: #fff;
+            width: 700px;
+            max-height: 80vh;
+            overflow-y: auto;
+            border-radius: 10px;
+            padding: 24px;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .close-btn {
+            cursor: pointer;
+            color: #999;
+            font-size: 20px;
+        }
+
+        .section-title {
+            font-size: 15px;
+            font-weight: bold;
+            color: #333;
+            margin: 16px 0 8px;
+        }
+
+        .error-item {
+            padding: 12px;
+            background: #fff7f7;
+            border-left: 3px solid #ff4d4f;
+            border-radius: 4px;
+            margin-bottom: 10px;
+        }
+
+        .error-sentence {
+            font-size: 14px;
+            color: #333;
+            margin-bottom: 4px;
+        }
+
+        .error-desc {
+            font-size: 13px;
+            color: #666;
+            line-height: 1.6;
+            margin-bottom: 4px;
+        }
+
+        .error-fix {
+            font-size: 13px;
+            color: #52c41a;
+        }
+
+        .content-box {
+            padding: 12px;
+            background: #f9f9f9;
+            border-radius: 6px;
+            line-height: 1.8;
+            font-size: 14px;
+            color: #333;
+            white-space: pre-wrap;
+        }
+
+        .score-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .score-item {
+            text-align: center;
+            padding: 10px;
+            background: #f0f3ff;
+            border-radius: 6px;
+        }
+
+            .score-item .num {
+                font-size: 18px;
+                font-weight: bold;
+                color: #667eea;
+            }
+
+            .score-item .label {
+                font-size: 12px;
+                color: #666;
+                margin-top: 2px;
+            }
+
+    
+        @media (max-width: 768px) {
+            .header {
+                padding: 12px 16px;
+            }
+
+            .header h1 {
+                font-size: 17px;
+            }
+
+            .back-btn {
+                padding: 5px 10px;
+                font-size: 13px;
+            }
+
+            .container {
+                max-width: 100%;
+                margin: 16px auto;
+                padding: 0 12px;
+            }
+
+            .tab {
+                font-size: 14px;
+                padding: 12px 0;
+            }
+
+            .card {
+                padding: 16px;
+            }
+
+            .record-item {
+                padding: 12px;
+                gap: 10px;
+            }
+
+            .record-title {
+                font-size: 14px;
+            }
+
+            .record-meta {
+                font-size: 12px;
+            }
+
+            .record-score {
+                font-size: 18px;
+                margin-right: 0;
+            }
+
+        
+            .modal {
+                width: 92%;
+                max-height: 85vh;
+                padding: 16px;
+            }
+
+            .modal-title {
+                font-size: 16px;
+            }
+
+            .score-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 8px;
+            }
+
+            .score-item {
+                padding: 8px;
+            }
+
+            .score-item .num {
+                font-size: 16px;
+            }
+
+            .section-title {
+                font-size: 14px;
+                margin: 14px 0 8px;
+            }
+
+            .content-box {
+                font-size: 13px;
+                padding: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>学习记录</h1>
+        <a href="index.html" class="back-btn">返回首页</a>
+    </div>
+
+    <div class="container">
+        <div class="tabs">
+            <div class="tab active" id="essayTab">作文批改记录</div>
+            <div class="tab" id="assessmentTab">测评记录</div>
+        </div>
+
+        <div class="card">
+         
+            <div id="essayList">
+                <div class="empty">加载中...</div>
+            </div>
+
+           
+            <div id="assessmentList" style="display:none;">
+                <div class="empty">加载中...</div>
+            </div>
+        </div>
+    </div>
+
+    
+    <div class="modal-mask" id="essayModal">
+        <div class="modal">
+            <div class="modal-title">
+                <span>作文批改详情</span>
+                <span class="close-btn" onclick="closeModal()">×</span>
+            </div>
+            <div id="modalContent"></div>
+        </div>
+    </div>
+
+    <script>
+        const BASE_URL = "http://127.0.0.1:8000";
+        const userInfo = JSON.parse(localStorage.getItem('userInfo') || 'null');
+        if (!userInfo) {
+        alert('请先登录');
+        window.location.href = 'login.html';
+        }
+
+        // 切换标签
+        document.getElementById('essayTab').onclick = function() {
+        document.getElementById('essayTab').classList.add('active');
+        document.getElementById('assessmentTab').classList.remove('active');
+        document.getElementById('essayList').style.display = 'block';
+        document.getElementById('assessmentList').style.display = 'none';
+        }
+        document.getElementById('assessmentTab').onclick = function() {
+        document.getElementById('assessmentTab').classList.add('active');
+        document.getElementById('essayTab').classList.remove('active');
+        document.getElementById('assessmentList').style.display = 'block';
+        document.getElementById('essayList').style.display = 'none';
+        }
+
+        // 加载作文记录
+        function loadEssayList() {
+        fetch(`${BASE_URL}/api/essay/list?user_id=${userInfo.user_id}`)
+        .then(res => res.json())
+        .then(data => {
+        const box = document.getElementById('essayList');
+        if (data.code !== 0 || data.data.length === 0) {
+        box.innerHTML = '<div class="empty">暂无作文批改记录</div>';
+        return;
+        }
+        let html = '';
+        data.data.forEach(item => {
+        html += `
+        <div class="record-item" onclick="showEssayDetail(${item.id})">
+        <div class="record-left">
+        <div class="record-title">${item.essay_content.substring(0, 40)}...</div>
+        <div class="record-meta">${item.target_level} · ${item.create_time}</div>
+        </div>
+        <div class="record-score">${item.total_score}分</div>
+        </div>
+        `;
+        });
+        box.innerHTML = html;
+        })
+        .catch(() => {
+        document.getElementById('essayList').innerHTML = '<div class="empty">加载失败</div>';
+        });
+        }
+
+        // 加载测评记录
+        function loadAssessmentList() {
+        fetch(`${BASE_URL}/api/assessment/list?user_id=${userInfo.user_id}`)
+        .then(res => res.json())
+        .then(data => {
+        const box = document.getElementById('assessmentList');
+        if (data.code !== 0 || data.data.length === 0) {
+        box.innerHTML = '<div class="empty">暂无测评记录</div>';
+        return;
+        }
+        let html = '';
+        data.data.forEach(item => {
+        html += `
+        <div class="record-item">
+        <div class="record-left">
+        <div class="record-title">能力层级：${item.ability_level}</div>
+        <div class="record-meta">词汇${(item.vocab_accuracy*100).toFixed(0)}% · 阅读${(item.reading_accuracy*100).toFixed(0)}% · 写作${item.writing_score}分 · ${item.create_time}</div>
+        </div>
+        </div>
+        `;
+        });
+        box.innerHTML = html;
+        })
+        .catch(() => {
+        document.getElementById('assessmentList').innerHTML = '<div class="empty">加载失败</div>';
+        });
+        }
+
+        // 查看作文详情
+        function showEssayDetail(recordId) {
+        fetch(`${BASE_URL}/api/essay/detail?record_id=${recordId}`)
+        .then(res => res.json())
+        .then(data => {
+        if (data.code !== 0) {
+        alert('加载详情失败');
+        return;
+        }
+        const d = data.data;
+        const itemMap = {content:'内容', accuracy:'准确性', vocab:'词汇', sentence:'句式'};
+        let scoreHtml = '';
+        for(let key in d.score_detail) {
+        scoreHtml += `
+        <div class="score-item">
+        <div class="num">${d.score_detail[key]}</div>
+        <div class="label">${itemMap[key] || key}</div>
+        </div>
+        `;
+        }
+
+        let errorHtml = '';
+        d.error_list.forEach(item => {
+        errorHtml += `
+        <div class="error-item">
+        <div class="error-sentence">原句：${item.sentence}</div>
+        <div class="error-desc">问题：${item.error}</div>
+        <div class="error-fix">修正：${item.fix}</div>
+        </div>
+        `;
+        });
+
+        document.getElementById('modalContent').innerHTML = `
+        <div class="score-grid">${scoreHtml}</div>
+        <div class="section-title">作文原文</div>
+        <div class="content-box">${d.essay_content}</div>
+        <div class="section-title">逐句纠错</div>
+        ${errorHtml}
+        <div class="section-title">润色范文</div>
+        <div class="content-box">${d.rewrite_content}</div>
+        <div class="section-title">提升建议</div>
+        <div class="content-box">${d.suggestion}</div>
+        `;
+        document.getElementById('essayModal').style.display = 'flex';
+        });
+        }
+
+        function closeModal() {
+        document.getElementById('essayModal').style.display = 'none';
+        }
+
+        // 页面加载时自动拉取数据
+        loadEssayList();
+        loadAssessmentList();
+    </script>
+</body>
+</html>

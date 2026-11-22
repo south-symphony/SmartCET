@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartCET - 作文批改</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Microsoft YaHei", sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            padding: 16px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+            .header h1 {
+                font-size: 20px;
+            }
+
+        .back-btn {
+            color: #fff;
+            text-decoration: none;
+            padding: 6px 14px;
+            border: 1px solid #fff;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 10px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 16px;
+            border-left: 4px solid #667eea;
+            padding-left: 10px;
+        }
+
+        .form-row {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        select, textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+            font-family: inherit;
+        }
+
+        textarea {
+            min-height: 180px;
+            resize: vertical;
+            line-height: 1.6;
+        }
+
+            select:focus, textarea:focus {
+                border-color: #667eea;
+            }
+
+        .submit-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+            .submit-btn:disabled {
+                opacity: 0.6;
+                cursor: not-allowed;
+            }
+
+        .score-box {
+            display: flex;
+            align-items: center;
+            gap: 30px;
+            padding: 20px;
+            background: #f0f3ff;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .total-score {
+            text-align: center;
+        }
+
+            .total-score .num {
+                font-size: 48px;
+                font-weight: bold;
+                color: #667eea;
+            }
+
+            .total-score .label {
+                font-size: 14px;
+                color: #666;
+                margin-top: 4px;
+            }
+
+        .item-scores {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        .score-item {
+            text-align: center;
+            padding: 10px;
+            background: #fff;
+            border-radius: 6px;
+        }
+
+            .score-item .num {
+                font-size: 20px;
+                font-weight: bold;
+                color: #333;
+            }
+
+            .score-item .label {
+                font-size: 12px;
+                color: #666;
+                margin-top: 4px;
+            }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #333;
+            margin: 20px 0 12px;
+        }
+
+        .error-item {
+            padding: 14px;
+            background: #fff7f7;
+            border-left: 3px solid #ff4d4f;
+            border-radius: 4px;
+            margin-bottom: 12px;
+        }
+
+        .error-sentence {
+            color: #333;
+            font-weight: 500;
+            margin-bottom: 6px;
+        }
+
+        .error-desc {
+            color: #666;
+            font-size: 13px;
+            line-height: 1.6;
+            margin-bottom: 6px;
+        }
+
+        .error-fix {
+            color: #52c41a;
+            font-size: 13px;
+        }
+
+        .rewrite-box, .suggest-box {
+            padding: 16px;
+            background: #f9f9f9;
+            border-radius: 6px;
+            line-height: 1.8;
+            color: #333;
+            font-size: 14px;
+            white-space: pre-wrap;
+        }
+
+        .result-area {
+            display: none;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px 0;
+            color: #666;
+        }
+
+        
+        @media (max-width: 768px) {
+            .header {
+                padding: 12px 16px;
+            }
+
+            .header h1 {
+                font-size: 17px;
+            }
+
+            .back-btn {
+                padding: 5px 10px;
+                font-size: 13px;
+            }
+
+            .container {
+                max-width: 100%;
+                margin: 16px auto;
+                padding: 0 12px;
+            }
+
+            .card {
+                padding: 16px;
+                margin-bottom: 16px;
+            }
+
+            .card-title {
+                font-size: 16px;
+                margin-bottom: 12px;
+            }
+
+            select, textarea {
+                font-size: 15px;
+            }
+
+            select {
+                height: 44px;
+            }
+
+            textarea {
+                min-height: 150px;
+            }
+
+            .submit-btn {
+                height: 46px;
+                font-size: 16px;
+            }
+
+            .score-box {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 16px;
+                padding: 16px;
+            }
+
+            .total-score .num {
+                font-size: 36px;
+            }
+
+            .item-scores {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+
+            .score-item .num {
+                font-size: 18px;
+            }
+
+            .section-title {
+                font-size: 15px;
+                margin: 16px 0 10px;
+            }
+
+            .rewrite-box, .suggest-box {
+                font-size: 13px;
+                padding: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>作文智能批改</h1>
+        <a href="index.html" class="back-btn">返回首页</a>
+    </div>
+
+    <div class="container">
+       
+        <div class="card">
+            <div class="card-title">提交作文</div>
+            <div class="form-row">
+                <label>备考目标</label>
+                <select id="targetLevel">
+                    <option value="CET4">英语四级</option>
+                    <option value="CET6">英语六级</option>
+                </select>
+            </div>
+            <div class="form-row">
+                <label>作文内容</label>
+                <textarea id="essayContent" placeholder="请输入你的作文内容，建议120-200词"></textarea>
+            </div>
+            <button class="submit-btn" id="submitBtn" onclick="submitEssay()">提交批改</button>
+        </div>
+
+        
+        <div class="card result-area" id="resultCard">
+            <div class="card-title">批改结果</div>
+
+            <div class="score-box">
+                <div class="total-score">
+                    <div class="num" id="totalScore">-</div>
+                    <div class="label">总分（15分制）</div>
+                </div>
+                <div class="item-scores" id="itemScores">
+               
+                </div>
+            </div>
+
+            <div class="section-title">逐句纠错</div>
+            <div id="errorList"></div>
+
+            <div class="section-title">润色范文</div>
+            <div class="rewrite-box" id="rewriteContent"></div>
+
+            <div class="section-title">提升建议</div>
+            <div class="suggest-box" id="suggestContent"></div>
+        </div>
+    </div>
+
+    <script>
+        const BASE_URL = "http://127.0.0.1:8000";
+        const userInfo = JSON.parse(localStorage.getItem('userInfo') || 'null');
+        if (!userInfo) {
+        alert('请先登录');
+        window.location.href = 'login.html';
+        }
+
+        function submitEssay() {
+        const target_level = document.getElementById('targetLevel').value;
+        const essay_content = document.getElementById('essayContent').value.trim();
+        const btn = document.getElementById('submitBtn');
+
+        if (!essay_content) {
+        alert('请输入作文内容');
+        return;
+        }
+
+        btn.disabled = true;
+        btn.innerText = '批改中，请稍候...';
+
+        fetch(`${BASE_URL}/api/essay/submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+        user_id: userInfo.user_id,
+        target_level,
+        essay_content
+        })
+        })
+        .then(res => res.json())
+        .then(data => {
+        if (data.code === 0) {
+        renderResult(data.data);
+        } else {
+        alert('批改失败：' + data.message);
+        }
+        })
+        .catch(err => {
+        alert('网络错误，请检查后端服务是否启动');
+        })
+        .finally(() => {
+        btn.disabled = false;
+        btn.innerText = '提交批改';
+        });
+        }
+
+        function renderResult(data) {
+        document.getElementById('resultCard').style.display = 'block';
+        document.getElementById('totalScore').innerText = data.score;
+
+        // 分项得分
+        const itemMap = {
+        content: '内容',
+        accuracy: '准确性',
+        vocab: '词汇',
+        sentence: '句式'
+        };
+        let itemHtml = '';
+        for (let key in data.item_score) {
+        itemHtml += `
+        <div class="score-item">
+        <div class="num">${data.item_score[key]}</div>
+        <div class="label">${itemMap[key] || key}</div>
+        </div>
+        `;
+        }
+        document.getElementById('itemScores').innerHTML = itemHtml;
+
+        // 错误列表
+        let errorHtml = '';
+        data.error_list.forEach(item => {
+        errorHtml += `
+        <div class="error-item">
+        <div class="error-sentence">原句：${item.sentence}</div>
+        <div class="error-desc">问题：${item.error}</div>
+        <div class="error-fix">修正：${item.fix}</div>
+        </div>
+        `;
+        });
+        document.getElementById('errorList').innerHTML = errorHtml;
+
+        // 润色范文
+        document.getElementById('rewriteContent').innerText = data.rewrite;
+        // 提升建议
+        document.getElementById('suggestContent').innerText = data.suggest;
+        }
+    </script>
+</body>
+</html>

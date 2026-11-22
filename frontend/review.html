@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartCET - 单词复习</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: "Microsoft YaHei", sans-serif; background: #f5f7fa; min-height: 100vh; }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff; padding: 16px 40px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .header h1 { font-size: 20px; }
+        .back-btn { color: #fff; text-decoration: none; padding: 6px 14px; border: 1px solid #fff; border-radius: 4px; font-size: 14px; }
+        .container { max-width: 800px; margin: 30px auto; padding: 0 20px; }
+        .card { background: #fff; border-radius: 10px; padding: 24px; margin-bottom: 24px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+        .card-title { font-size: 18px; font-weight: bold; color: #333; margin-bottom: 16px; border-left: 4px solid #667eea; padding-left: 10px; }
+        .form-item { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; color: #333; font-size: 14px; font-weight: 500; }
+        select { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; outline: none; }
+        select:focus { border-color: #667eea; }
+        .quiz-progress-text { font-size: 14px; color: #666; margin-bottom: 8px; display: flex; justify-content: space-between; }
+        .progress-bar { width: 100%; height: 8px; background: #eee; border-radius: 4px; overflow: hidden; margin-bottom: 20px; }
+        .progress-inner { height: 100%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 4px; transition: width 0.3s; }
+        .quiz-q { font-size: 18px; font-weight: bold; color: #333; margin-bottom: 18px; line-height: 1.6; }
+        .option-list { display: flex; flex-direction: column; gap: 12px; }
+        .option-btn { padding: 14px 16px; border: 1px solid #ddd; border-radius: 8px; background: #fff; text-align: left; font-size: 15px; cursor: pointer; display: flex; gap: 12px; align-items: center; transition: all 0.2s; }
+        .option-btn .letter { width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%; background: #f0f3ff; color: #667eea; font-weight: bold; flex-shrink: 0; }
+        .option-btn.selected { border-color: #667eea; background: #f0f3ff; color: #667eea; font-weight: bold; }
+        .option-btn.selected .letter { background: #667eea; color: #fff; }
+        .quiz-nav { display: flex; gap: 12px; margin-top: 24px; }
+        .nav-btn { flex: 1; padding: 12px; border: 1px solid #667eea; background: #fff; color: #667eea; border-radius: 6px; font-size: 15px; cursor: pointer; }
+        .nav-btn.primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; border: none; }
+        .nav-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .result-area, .empty-area { display: none; }
+        .level-tag { display: inline-block; padding: 6px 16px; background: #f0f3ff; color: #667eea; border-radius: 20px; font-weight: bold; font-size: 16px; margin-bottom: 16px; }
+        .section-title { font-size: 16px; font-weight: bold; color: #333; margin: 18px 0 10px; }
+        .task-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 16px 0; }
+        .task-item { text-align: center; padding: 16px; background: #f0f3ff; border-radius: 8px; }
+        .task-item .num { font-size: 24px; font-weight: bold; color: #667eea; }
+        .task-item .label { font-size: 13px; color: #666; margin-top: 4px; }
+        .wrong-list { display: flex; flex-direction: column; gap: 10px; }
+        .wrong-item { padding: 12px 14px; background: #fff1f0; border-radius: 6px; font-size: 14px; color: #333; }
+        .wrong-item .w { font-weight: bold; color: #ff4d4f; }
+        .wrong-item .m { color: #666; margin-top: 4px; }
+        .empty { text-align: center; color: #999; padding: 40px 0; font-size: 15px; line-height: 1.8; }
+        .submit-btn { width: 100%; padding: 12px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; margin-top: 20px; }
+        @media (max-width: 768px) {
+            .header { padding: 12px 16px; }
+            .header h1 { font-size: 17px; }
+            .back-btn { padding: 5px 10px; font-size: 13px; }
+            .container { max-width: 100%; margin: 16px auto; padding: 0 12px; }
+            .card { padding: 16px; margin-bottom: 16px; }
+            .card-title { font-size: 16px; margin-bottom: 12px; }
+            .quiz-q { font-size: 16px; }
+            .option-btn { padding: 12px 14px; font-size: 14px; }
+            .task-grid { grid-template-columns: 1fr; gap: 10px; margin: 12px 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>单词复习</h1>
+        <a href="index.html" class="back-btn">返回首页</a>
+    </div>
+
+    <div class="container">
+       
+        <div class="card" id="formCard">
+            <div class="card-title">已掌握单词复习（从你已掌握的词中随机抽取）</div>
+            <div class="form-item">
+                <label>备考目标</label>
+                <select id="targetLevel" onchange="loadQuestions()">
+                    <option value="CET4">英语四级</option>
+                    <option value="CET6">英语六级</option>
+                </select>
+            </div>
+            <div class="quiz-progress-text">
+                <span id="progressText">第 1 / 15 题</span>
+                <span>选择符合中文释义的英文单词</span>
+            </div>
+            <div class="progress-bar"><div class="progress-inner" id="progressInner" style="width: 6.7%;"></div></div>
+            <div class="quiz-q" id="questionText"></div>
+            <div class="option-list" id="optionList"></div>
+            <div class="quiz-nav">
+                <button class="nav-btn" id="prevBtn" onclick="goPrev()">上一题</button>
+                <button class="nav-btn primary" id="nextBtn" onclick="goNext()">下一题</button>
+            </div>
+        </div>
+
+        
+        <div class="card result-area" id="resultCard">
+            <div class="card-title">本次复习结果</div>
+            <div class="level-tag" id="scoreTag"></div>
+            <div class="task-grid">
+                <div class="task-item"><div class="num" id="correctNum"></div><div class="label">答对题数</div></div>
+                <div class="task-item"><div class="num" id="masteredNum"></div><div class="label">累计已掌握</div></div>
+            </div>
+            <div class="section-title" id="wrongTitle" style="display:none;">本次记错的单词</div>
+            <div class="wrong-list" id="wrongList"></div>
+            <button class="submit-btn" onclick="loadQuestions()">再复习一组</button>
+            <button class="submit-btn" style="background:#fff;color:#667eea;border:1px solid #667eea;" onclick="window.location.href='study.html'">去学习新词</button>
+        </div>
+
+        
+        <div class="card empty-area" id="emptyCard">
+            <div class="empty" id="emptyText"></div>
+            <button class="submit-btn" onclick="window.location.href='study.html'">先去学习新词</button>
+        </div>
+    </div>
+
+    <script>
+        const BASE_URL = "http://127.0.0.1:8000";
+        const MODE = "review";
+        const LETTERS = ["A", "B", "C", "D"];
+        const userInfo = JSON.parse(localStorage.getItem('userInfo') || 'null');
+        if (!userInfo) { alert('请先登录'); window.location.href = 'login.html'; }
+
+        let QUESTIONS = [];
+        let currentIndex = 0;
+        let answers = [];
+
+        document.getElementById('targetLevel').value = userInfo.target_level || 'CET4';
+
+        function loadQuestions() {
+            const level = document.getElementById('targetLevel').value;
+            document.getElementById('formCard').style.display = 'block';
+            document.getElementById('resultCard').style.display = 'none';
+            document.getElementById('emptyCard').style.display = 'none';
+            document.getElementById('questionText').innerText = '题目加载中...';
+            document.getElementById('optionList').innerHTML = '';
+
+            fetch(`${BASE_URL}/api/word/quiz?user_id=${userInfo.user_id}&level=${level}&mode=${MODE}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.code === 0 && data.data && data.data.questions && data.data.questions.length > 0) {
+                        QUESTIONS = data.data.questions;
+                        resetQuiz();
+                    } else {
+                        showEmpty('暂无已掌握的单词可复习，先去学习一组新词吧～');
+                    }
+                })
+                .catch(() => showEmpty('题目加载失败，请检查后端服务是否启动'));
+        }
+
+        function showEmpty(text) {
+            document.getElementById('formCard').style.display = 'none';
+            document.getElementById('resultCard').style.display = 'none';
+            document.getElementById('emptyCard').style.display = 'block';
+            document.getElementById('emptyText').innerText = text;
+        }
+
+        function resetQuiz() {
+            currentIndex = 0;
+            answers = new Array(QUESTIONS.length).fill(null);
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = QUESTIONS[currentIndex];
+            const total = QUESTIONS.length;
+            document.getElementById('progressText').innerText = `第 ${currentIndex + 1} / ${total} 题`;
+            document.getElementById('progressInner').style.width = `${((currentIndex + 1) / total) * 100}%`;
+            document.getElementById('questionText').innerText = q.question;
+
+            const list = document.getElementById('optionList');
+            list.innerHTML = '';
+            q.options.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn' + (answers[currentIndex] === i ? ' selected' : '');
+                btn.innerHTML = `<span class="letter">${LETTERS[i]}</span><span>${opt}</span>`;
+                btn.onclick = () => selectOption(i);
+                list.appendChild(btn);
+            });
+
+            document.getElementById('prevBtn').disabled = currentIndex === 0;
+            const nextBtn = document.getElementById('nextBtn');
+            nextBtn.innerText = currentIndex === total - 1 ? '提交本组复习' : '下一题';
+        }
+
+        function selectOption(i) { answers[currentIndex] = i; renderQuestion(); }
+
+        function goPrev() { if (currentIndex > 0) { currentIndex--; renderQuestion(); } }
+
+        function goNext() {
+            if (answers[currentIndex] === null) { alert('请先选择一个选项'); return; }
+            if (currentIndex < QUESTIONS.length - 1) { currentIndex++; renderQuestion(); }
+            else { submitQuiz(); }
+        }
+
+        function submitQuiz() {
+            const unanswered = answers.findIndex(a => a === null);
+            if (unanswered !== -1) { currentIndex = unanswered; renderQuestion(); alert('还有题目未作答，请完成后再提交'); return; }
+
+            const level = document.getElementById('targetLevel').value;
+            const payload = QUESTIONS.map((q, i) => ({ word: q.word, selected: q.options[answers[i]] }));
+            const btn = document.getElementById('nextBtn');
+            btn.disabled = true; btn.innerText = '提交中...';
+
+            fetch(`${BASE_URL}/api/word/submit`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ user_id: userInfo.user_id, level, mode: MODE, answers: payload })
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.code === 0) renderResult(data.data);
+                    else alert('提交失败：' + data.message);
+                })
+                .catch(() => alert('网络错误，请检查后端服务是否启动'))
+                .finally(() => { btn.disabled = false; btn.innerText = '提交本组复习'; });
+        }
+
+        function renderResult(data) {
+            document.getElementById('formCard').style.display = 'none';
+            document.getElementById('resultCard').style.display = 'block';
+            document.getElementById('scoreTag').innerText = `答对 ${data.correct} / ${data.total} 题`;
+            document.getElementById('correctNum').innerText = data.correct;
+            document.getElementById('masteredNum').innerText = data.mastered_count;
+
+            const wrong = data.wrong_words || [];
+            const wrongTitle = document.getElementById('wrongTitle');
+            const wrongList = document.getElementById('wrongList');
+            if (wrong.length === 0) {
+                wrongTitle.style.display = 'none';
+                wrongList.innerHTML = '<div class="empty" style="padding:16px 0;">全部答对，复习效果很好！</div>';
+            } else {
+                wrongTitle.style.display = 'block';
+                wrongList.innerHTML = wrong.map(w => {
+                    const q = QUESTIONS.find(x => x.word === w.word);
+                    const meaning = q ? q.question : '';
+                    return `<div class="wrong-item"><div class="w">${w.word}</div><div class="m">${meaning}</div></div>`;
+                }).join('');
+            }
+        }
+
+        loadQuestions();
+    </script>
+</body>
+</html>
