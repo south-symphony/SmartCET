@@ -370,6 +370,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="common.css">
 </head>
 <body>
     <div class="header">
@@ -408,6 +409,19 @@
         </div>
 
      
+        <div class="card" id="writingCard" style="display:none;">
+            <div class="card-title">写作环节</div>
+            <div class="form-item">
+                <label>作文题目</label>
+                <div class="summary-box" id="writingTopic">请以 "The Importance of Learning English" 为题，写一篇 120~150 词的短文。</div>
+            </div>
+            <div class="form-item">
+                <label>你的作文</label>
+                <textarea id="essayContent" style="width:100%;min-height:180px;padding:10px 12px;font-size:14px;font-family:inherit;resize:vertical;" placeholder="请在此输入你的作文..."></textarea>
+            </div>
+            <button class="submit-btn" id="writingSubmitBtn" onclick="submitAssessment()">提交测评并生成计划</button>
+        </div>
+
         <div class="card result-area" id="resultCard">
             <div class="card-title">测评结果 & 备考计划</div>
 
@@ -429,13 +443,16 @@
         </div>
     </div>
 
+    <script src="common.js"></script>
     <script>
-        const BASE_URL = "http://127.0.0.1:8000";
-        const userInfo = JSON.parse(localStorage.getItem('userInfo') || 'null');
+        const userInfo = getUserInfo();
         if (!userInfo) {
             alert('请先登录');
             window.location.href = 'login.html';
         }
+        // 默认选中用户的备考目标
+        document.getElementById('targetLevel').value = userInfo.target_level || 'CET4';
+
 
         // 本地兜底题库：智能体出题失败或返回不足时使用，answer 为正确选项下标
         const FALLBACK_QUESTIONS = [
@@ -501,8 +518,13 @@
             list.innerHTML = '';
             q.options.forEach((opt, i) => {
                 const btn = document.createElement('button');
-                btn.className = 'option-btn' + (answers[currentIndex] === i ? ' selected' : '');
-                btn.innerHTML = `<span class="letter">${LETTERS[i]}</span><span>${opt}</span>`;
+                let cls = 'option-btn';
+                if (answers[currentIndex] !== null) {
+                    if (i === q.answer) cls += ' correct';
+                    else if (i === answers[currentIndex]) cls += ' wrong';
+                }
+                btn.className = cls;
+                btn.innerHTML = `<span class="letter">${LETTERS[i]}</span><span>${escapeHtml(opt)}</span>`;
                 btn.onclick = () => selectOption(i);
                 list.appendChild(btn);
             });
@@ -513,14 +535,15 @@
             // 最后一题按钮变为提交
             const nextBtn = document.getElementById('nextBtn');
             if (currentIndex === total - 1) {
-                nextBtn.innerText = '提交测评并生成计划';
+                nextBtn.innerText = '进入写作';
             } else {
                 nextBtn.innerText = '下一题';
             }
         }
 
-        // 选择选项
+        // 选择选项（作答后锁定）
         function selectOption(i) {
+            if (answers[currentIndex] !== null) return;
             answers[currentIndex] = i;
             renderQuestion();
         }
@@ -533,7 +556,7 @@
             }
         }
 
-        // 下一题 / 提交
+        // 下一题 / 进入写作
         function goNext() {
             if (answers[currentIndex] === null) {
                 alert('请先选择一个选项');
@@ -543,8 +566,18 @@
                 currentIndex++;
                 renderQuestion();
             } else {
-                submitAssessment();
+                showWriting();
             }
+        }
+
+        // 进入写作环节
+        function showWriting() {
+            document.getElementById('formCard').style.display = 'none';
+            document.getElementById('writingCard').style.display = 'block';
+            // 按备考等级随机抽取往年真题，题目与要求用英文输出（贴近真实考试）
+            const level = document.getElementById('targetLevel').value;
+            const range = level === 'CET6' ? 'at least 150 words but no more than 200 words' : 'at least 120 words but no more than 150 words';
+            document.getElementById('writingTopic').innerText = `Topic: ${pickTopic(level)}\n\nDirections: For this part, you are allowed 30 minutes to write a short essay on the topic above. You should write ${range}.`;
         }
 
         // 提交测评：按答对率换算后传给后端
@@ -560,15 +593,20 @@
 
             const correct = answers.filter((a, i) => a === QUESTIONS[i].answer).length;
             const vocab_accuracy = correct / QUESTIONS.length;
-            // 阅读、写作按词汇水平近似映射，每日学习时长取默认 40 分钟
-            const reading_accuracy = vocab_accuracy;
+            // 写作由后端 AI 真实评分，失败回退估算值
             const writing_score = Math.round(vocab_accuracy * 15 * 10) / 10;
             const daily_minutes = 40;
             const target_level = document.getElementById('targetLevel').value;
-            const btn = document.getElementById('nextBtn');
+            const essay_content = document.getElementById('essayContent').value.trim();
+            const btn = document.getElementById('writingSubmitBtn');
+
+            if (!essay_content) {
+                alert('请先完成写作环节再提交');
+                return;
+            }
 
             btn.disabled = true;
-            btn.innerText = '分析中，请稍候...';
+            btn.innerText = '评分并分析中，请稍候...';
 
             fetch(`${BASE_URL}/api/assessment/submit`, {
                 method: 'POST',
@@ -577,8 +615,8 @@
                     user_id: userInfo.user_id,
                     target_level,
                     vocab_accuracy,
-                    reading_accuracy,
                     writing_score,
+                    essay_content,
                     daily_minutes
                 })
             })
@@ -601,6 +639,7 @@
 
         function renderResult(data) {
             document.getElementById('formCard').style.display = 'none';
+            document.getElementById('writingCard').style.display = 'none';
             document.getElementById('resultCard').style.display = 'block';
 
             const assessment = data.assessment;
@@ -611,7 +650,7 @@
             // 薄弱模块标签
             let weakHtml = '';
             assessment.weak_module.forEach(item => {
-                weakHtml += `<span class="weak-tag">${item}</span>`;
+                weakHtml += `<span class="weak-tag">${escapeHtml(item)}</span>`;
             });
             document.getElementById('weakTags').innerHTML = weakHtml;
 
@@ -628,7 +667,7 @@
             <div class="label">每日复习</div>
             </div>
             <div class="task-item">
-            <div class="num">${plan.daily_task.essay_frequency}</div>
+            <div class="num">${escapeHtml(plan.daily_task.essay_frequency)}</div>
             <div class="label">作文频率</div>
             </div>
             `;

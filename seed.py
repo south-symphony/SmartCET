@@ -239,7 +239,7 @@ def init_seed_words(db):
                 db.add(new_word)
 
         db.commit()
-        print("✅ 词库种子同步完成")
+        print("[OK] 词库种子同步完成")
     except Exception as e:
         db.rollback()
-        print(f"❌ 同步失败: {e}")
+        print(f"[ERROR] 同步失败: {e}")

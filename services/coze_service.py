@@ -41,7 +41,7 @@ class CozeService:
             raise Exception(f"智能体调用失败: {res.get('msg')}")
         return res["data"]["id"], res["data"]["conversation_id"]
 
-    def _wait_complete(self, chat_id, conversation_id, max_wait=100):
+    def _wait_complete(self, chat_id, conversation_id, max_wait=200):
         url = f"{COZE_BASE_URL}/chat/retrieve"
         params = {"chat_id": chat_id, "conversation_id": conversation_id}
         for _ in range(max_wait):

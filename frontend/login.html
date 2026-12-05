@@ -13,19 +13,67 @@
 
         body {
             font-family: "Microsoft YaHei", sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(160deg, #eef1ff 0%, #faf7fd 45%, #fdf2f8 100%);
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
+            padding: 20px;
         }
 
         .container {
+            display: flex;
+            width: 880px;
+            max-width: 100%;
+            min-height: 560px;
             background: #fff;
-            width: 400px;
-            padding: 40px;
-            border-radius: 12px;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(40, 30, 90, 0.2);
+            overflow: hidden;
+        }
+
+        .brand-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 48px 40px;
+            background: linear-gradient(135deg, #5b6ee8 0%, #8b5cf6 55%, #a855f7 100%);
+            color: #fff;
+        }
+
+        .brand-logo {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.22);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            font-weight: bold;
+            margin-bottom: 24px;
+        }
+
+        .brand-panel h2 {
+            font-size: 26px;
+            font-weight: 600;
+            margin: 0 0 12px;
+        }
+
+        .brand-panel p {
+            font-size: 14px;
+            opacity: 0.92;
+            line-height: 1.9;
+            margin: 0;
+        }
+
+        .form-panel {
+            flex: 1;
+            padding: 44px 44px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
         }
 
         .tabs {
@@ -71,6 +119,7 @@
 
             input:focus {
                 border-color: #667eea;
+                box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.15);
             }
 
         .btn {
@@ -85,8 +134,14 @@
             margin-top: 10px;
         }
 
+            .btn {
+                transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+            }
+
             .btn:hover {
-                opacity: 0.9;
+                opacity: 0.95;
+                transform: translateY(-1px);
+                box-shadow: 0 8px 20px rgba(102, 126, 234, 0.35);
             }
 
         .tip {
@@ -112,9 +167,17 @@
 
             .container {
                 width: 90%;
-                max-width: 360px;
-                padding: 28px 22px;
+                max-width: 400px;
+                min-height: auto;
                 border-radius: 12px;
+            }
+
+            .brand-panel {
+                display: none;
+            }
+
+            .form-panel {
+                padding: 28px 22px;
             }
 
             .tabs {
@@ -150,13 +213,19 @@
 </head>
 <body>
     <div class="container">
+        <div class="brand-panel">
+            <div class="brand-logo">SC</div>
+            <h2>SmartCET</h2>
+            <p>智能四六级备考系统<br>AI 赋能 · 精准备考 · 一站提分</p>
+        </div>
+        <div class="form-panel">
         <div class="tabs">
             <div class="tab active" id="loginTab">登录</div>
             <div class="tab" id="registerTab">注册</div>
         </div>
 
       
-        <div id="loginForm">
+        <form id="loginForm" onsubmit="handleLogin(); return false;">
             <div class="form-item">
                 <label>用户名</label>
                 <input type="text" id="loginUsername" placeholder="请输入用户名">
@@ -165,12 +234,12 @@
                 <label>密码</label>
                 <input type="password" id="loginPassword" placeholder="请输入密码">
             </div>
-            <button class="btn" onclick="handleLogin()">登录</button>
+            <button class="btn" type="submit">登录</button>
             <div class="tip" id="loginTip"></div>
-        </div>
+        </form>
 
        
-        <div id="registerForm" style="display:none;">
+        <form id="registerForm" style="display:none;" onsubmit="handleRegister(); return false;">
             <div class="form-item">
                 <label>用户名</label>
                 <input type="text" id="regUsername" placeholder="请输入用户名">
@@ -186,13 +255,14 @@
                     <option value="CET6">英语六级</option>
                 </select>
             </div>
-            <button class="btn" onclick="handleRegister()">注册</button>
+            <button class="btn" type="submit">注册</button>
             <div class="tip" id="regTip"></div>
+        </form>
         </div>
     </div>
 
+    <script src="common.js"></script>
     <script>
-        const BASE_URL = "http://127.0.0.1:8000";
 
         // 登录后判定新老用户：查备考计划，有计划=老用户进首页，无计划=新用户去入学测评
         function redirectAfterLogin(user) {
@@ -219,12 +289,23 @@
         document.getElementById('registerTab').classList.remove('active');
         document.getElementById('loginForm').style.display = 'block';
         document.getElementById('registerForm').style.display = 'none';
+        // 切回登录时清空登录表单
+        document.getElementById('loginUsername').value = '';
+        document.getElementById('loginPassword').value = '';
+        document.getElementById('loginTip').innerText = '';
+        document.getElementById('loginTip').className = 'tip';
         }
         document.getElementById('registerTab').onclick = function() {
         document.getElementById('registerTab').classList.add('active');
         document.getElementById('loginTab').classList.remove('active');
         document.getElementById('registerForm').style.display = 'block';
         document.getElementById('loginForm').style.display = 'none';
+        // 切到注册时清空注册表单
+        document.getElementById('regUsername').value = '';
+        document.getElementById('regPassword').value = '';
+        document.getElementById('regLevel').value = 'CET4';
+        document.getElementById('regTip').innerText = '';
+        document.getElementById('regTip').className = 'tip';
         }
 
         // 登录
@@ -233,9 +314,16 @@
         const password = document.getElementById('loginPassword').value;
         const tip = document.getElementById('loginTip');
 
-        if (!username || !password) {
+        if (!username) {
         tip.className = 'tip error';
-        tip.innerText = '请输入用户名和密码';
+        tip.innerText = '请输入用户名';
+        document.getElementById('loginUsername').focus();
+        return;
+        }
+        if (!password) {
+        tip.className = 'tip error';
+        tip.innerText = '请输入密码';
+        document.getElementById('loginPassword').focus();
         return;
         }
 
@@ -271,9 +359,28 @@
         const target_level = document.getElementById('regLevel').value;
         const tip = document.getElementById('regTip');
 
-        if (!username || !password) {
+        if (!username) {
         tip.className = 'tip error';
-        tip.innerText = '请输入用户名和密码';
+        tip.innerText = '请输入用户名';
+        document.getElementById('regUsername').focus();
+        return;
+        }
+        if (username.length < 2) {
+        tip.className = 'tip error';
+        tip.innerText = '用户名至少 2 个字符';
+        document.getElementById('regUsername').focus();
+        return;
+        }
+        if (!password) {
+        tip.className = 'tip error';
+        tip.innerText = '请输入密码';
+        document.getElementById('regPassword').focus();
+        return;
+        }
+        if (password.length < 6) {
+        tip.className = 'tip error';
+        tip.innerText = '密码至少 6 位';
+        document.getElementById('regPassword').focus();
         return;
         }
 
@@ -286,7 +393,11 @@
         .then(data => {
         if (data.code === 0) {
         tip.className = 'tip success';
-        tip.innerText = '注册成功！请切换到登录';
+        tip.innerText = '注册成功，正在跳转到登录...';
+        setTimeout(() => {
+            document.getElementById('loginTab').click();
+            document.getElementById('loginUsername').value = username;
+        }, 800);
         } else {
         tip.className = 'tip error';
         tip.innerText = data.message;

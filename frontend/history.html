@@ -311,12 +311,24 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="common.css">
 </head>
 <body>
     <div class="header">
         <h1>学习记录</h1>
         <a href="index.html" class="back-btn">返回首页</a>
     </div>
+
+    <nav class="topnav">
+        <div class="topnav-inner">
+            <a href="index.html">首页</a>
+            <a href="study.html">单词学习</a>
+            <a href="review.html">单词复习</a>
+            <a href="essay.html">作文批改</a>
+            <a href="library.html">词库</a>
+            <a href="history.html" class="active">学习记录</a>
+        </div>
+    </nav>
 
     <div class="container">
         <div class="tabs">
@@ -348,9 +360,9 @@
         </div>
     </div>
 
+    <script src="common.js"></script>
     <script>
-        const BASE_URL = "http://127.0.0.1:8000";
-        const userInfo = JSON.parse(localStorage.getItem('userInfo') || 'null');
+        const userInfo = getUserInfo();
         if (!userInfo) {
         alert('请先登录');
         window.location.href = 'login.html';
@@ -385,8 +397,8 @@
         html += `
         <div class="record-item" onclick="showEssayDetail(${item.id})">
         <div class="record-left">
-        <div class="record-title">${item.essay_content.substring(0, 40)}...</div>
-        <div class="record-meta">${item.target_level} · ${item.create_time}</div>
+        <div class="record-title">${escapeHtml(item.essay_content.substring(0, 40))}...</div>
+        <div class="record-meta">${escapeHtml(item.target_level)} · ${item.create_time}</div>
         </div>
         <div class="record-score">${item.total_score}分</div>
         </div>
@@ -414,8 +426,8 @@
         html += `
         <div class="record-item">
         <div class="record-left">
-        <div class="record-title">能力层级：${item.ability_level}</div>
-        <div class="record-meta">词汇${(item.vocab_accuracy*100).toFixed(0)}% · 阅读${(item.reading_accuracy*100).toFixed(0)}% · 写作${item.writing_score}分 · ${item.create_time}</div>
+        <div class="record-title">能力层级：${escapeHtml(item.ability_level)}</div>
+        <div class="record-meta">词汇${(item.vocab_accuracy*100).toFixed(0)}% · 写作${item.writing_score}分 · ${item.create_time}</div>
         </div>
         </div>
         `;
@@ -442,8 +454,8 @@
         for(let key in d.score_detail) {
         scoreHtml += `
         <div class="score-item">
-        <div class="num">${d.score_detail[key]}</div>
-        <div class="label">${itemMap[key] || key}</div>
+        <div class="num">${escapeHtml(d.score_detail[key])}</div>
+        <div class="label">${escapeHtml(itemMap[key] || key)}</div>
         </div>
         `;
         }
@@ -452,9 +464,9 @@
         d.error_list.forEach(item => {
         errorHtml += `
         <div class="error-item">
-        <div class="error-sentence">原句：${item.sentence}</div>
-        <div class="error-desc">问题：${item.error}</div>
-        <div class="error-fix">修正：${item.fix}</div>
+        <div class="error-sentence">原句：${escapeHtml(item.sentence)}</div>
+        <div class="error-desc">问题：${escapeHtml(item.error)}</div>
+        <div class="error-fix">修正：${escapeHtml(item.fix)}</div>
         </div>
         `;
         });
@@ -462,13 +474,13 @@
         document.getElementById('modalContent').innerHTML = `
         <div class="score-grid">${scoreHtml}</div>
         <div class="section-title">作文原文</div>
-        <div class="content-box">${d.essay_content}</div>
+        <div class="content-box">${escapeHtml(d.essay_content)}</div>
         <div class="section-title">逐句纠错</div>
         ${errorHtml}
         <div class="section-title">润色范文</div>
-        <div class="content-box">${d.rewrite_content}</div>
+        <div class="content-box">${escapeHtml(formatParagraphs(d.rewrite_content))}</div>
         <div class="section-title">提升建议</div>
-        <div class="content-box">${d.suggestion}</div>
+        <div class="content-box">${escapeHtml(d.suggestion)}</div>
         `;
         document.getElementById('essayModal').style.display = 'flex';
         });

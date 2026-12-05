@@ -120,47 +120,83 @@
             margin-bottom: 20px;
         }
 
-        .total-score {
-            text-align: center;
+        .score-ring-wrap {
+            position: relative;
+            width: 140px;
+            height: 140px;
+            flex-shrink: 0;
         }
 
-            .total-score .num {
-                font-size: 48px;
-                font-weight: bold;
-                color: #667eea;
-            }
+        .score-ring { transform: rotate(-90deg); display: block; }
 
-            .total-score .label {
-                font-size: 14px;
-                color: #666;
-                margin-top: 4px;
-            }
+        .ring-bg { fill: none; stroke: #e2e7ff; stroke-width: 12; }
+
+        .ring-fg {
+            fill: none;
+            stroke: #6366f1;
+            stroke-width: 12;
+            stroke-linecap: round;
+            stroke-dasharray: 377;
+            stroke-dashoffset: 377;
+            transition: stroke-dashoffset 0.6s ease;
+        }
+
+        .score-ring-center {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .score-ring-num { font-size: 40px; font-weight: bold; color: #6366f1; line-height: 1; }
+
+        .score-ring-label { font-size: 12px; color: #9ca3af; margin-top: 4px; }
 
         .item-scores {
             flex: 1;
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
+            display: flex;
+            flex-direction: column;
             gap: 12px;
         }
 
         .score-item {
-            text-align: center;
-            padding: 10px;
-            background: #fff;
-            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
         }
 
-            .score-item .num {
-                font-size: 20px;
-                font-weight: bold;
-                color: #333;
-            }
+        .score-item .label {
+            width: 56px;
+            flex-shrink: 0;
+            font-size: 13px;
+            color: #666;
+        }
 
-            .score-item .label {
-                font-size: 12px;
-                color: #666;
-                margin-top: 4px;
-            }
+        .score-item .bar {
+            flex: 1;
+            height: 8px;
+            background: #e2e7ff;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .score-item .bar-inner {
+            height: 100%;
+            border-radius: 4px;
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            transition: width 0.6s ease;
+        }
+
+        .score-item .num {
+            width: 34px;
+            flex-shrink: 0;
+            text-align: right;
+            font-size: 14px;
+            font-weight: bold;
+            color: #6366f1;
+        }
 
         .section-title {
             font-size: 16px;
@@ -265,23 +301,12 @@
 
             .score-box {
                 flex-direction: column;
-                align-items: stretch;
+                align-items: center;
                 gap: 16px;
                 padding: 16px;
             }
 
-            .total-score .num {
-                font-size: 36px;
-            }
-
-            .item-scores {
-                grid-template-columns: repeat(2, 1fr);
-                gap: 10px;
-            }
-
-            .score-item .num {
-                font-size: 18px;
-            }
+            .score-ring-num { font-size: 36px; }
 
             .section-title {
                 font-size: 15px;
@@ -294,6 +319,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="common.css">
 </head>
 <body>
     <div class="header">
@@ -301,20 +327,38 @@
         <a href="index.html" class="back-btn">返回首页</a>
     </div>
 
+    <nav class="topnav">
+        <div class="topnav-inner">
+            <a href="index.html">首页</a>
+            <a href="study.html">单词学习</a>
+            <a href="review.html">单词复习</a>
+            <a href="essay.html" class="active">作文批改</a>
+            <a href="library.html">词库</a>
+            <a href="history.html">学习记录</a>
+        </div>
+    </nav>
+
     <div class="container">
        
         <div class="card">
             <div class="card-title">提交作文</div>
             <div class="form-row">
                 <label>备考目标</label>
-                <select id="targetLevel">
+                <select id="targetLevel" onchange="refreshTopic()">
                     <option value="CET4">英语四级</option>
                     <option value="CET6">英语六级</option>
                 </select>
             </div>
             <div class="form-row">
+                <label>作文题目（往年真题）</label>
+                <div style="display:flex;gap:10px;align-items:center;">
+                    <div id="topicText" style="flex:1;padding:12px 14px;background:#f9f9f9;border-radius:8px;line-height:1.6;font-size:14px;"></div>
+                    <button class="nav-btn" type="button" onclick="refreshTopic()" style="flex-shrink:0;">换一题</button>
+                </div>
+            </div>
+            <div class="form-row">
                 <label>作文内容</label>
-                <textarea id="essayContent" placeholder="请输入你的作文内容，建议120-200词"></textarea>
+                <textarea id="essayContent" placeholder="请输入你的作文内容"></textarea>
             </div>
             <button class="submit-btn" id="submitBtn" onclick="submitEssay()">提交批改</button>
         </div>
@@ -324,9 +368,15 @@
             <div class="card-title">批改结果</div>
 
             <div class="score-box">
-                <div class="total-score">
-                    <div class="num" id="totalScore">-</div>
-                    <div class="label">总分（15分制）</div>
+                <div class="score-ring-wrap">
+                    <svg class="score-ring" width="140" height="140" viewBox="0 0 140 140">
+                        <circle class="ring-bg" cx="70" cy="70" r="60"></circle>
+                        <circle class="ring-fg" id="scoreRingFg" cx="70" cy="70" r="60"></circle>
+                    </svg>
+                    <div class="score-ring-center">
+                        <div class="score-ring-num" id="totalScore">-</div>
+                        <div class="score-ring-label">总分（15分制）</div>
+                    </div>
                 </div>
                 <div class="item-scores" id="itemScores">
                
@@ -344,13 +394,25 @@
         </div>
     </div>
 
+    <script src="common.js"></script>
     <script>
-        const BASE_URL = "http://127.0.0.1:8000";
-        const userInfo = JSON.parse(localStorage.getItem('userInfo') || 'null');
+        const userInfo = getUserInfo();
         if (!userInfo) {
         alert('请先登录');
         window.location.href = 'login.html';
         }
+        // 默认选中用户的备考目标
+        document.getElementById('targetLevel').value = userInfo.target_level || 'CET4';
+
+
+        function refreshTopic() {
+            const level = document.getElementById('targetLevel').value;
+            const range = level === 'CET6' ? 'at least 150 words but no more than 200 words' : 'at least 120 words but no more than 150 words';
+            document.getElementById('topicText').innerText = `Topic: ${pickTopic(level)}`;
+            document.getElementById('essayContent').placeholder = `Write ${range}.`;
+        }
+
+        refreshTopic();
 
         function submitEssay() {
         const target_level = document.getElementById('targetLevel').value;
@@ -393,9 +455,17 @@
 
         function renderResult(data) {
         document.getElementById('resultCard').style.display = 'block';
-        document.getElementById('totalScore').innerText = data.score;
 
-        // 分项得分
+        // 总分分数环（满分 15）
+        const total = 15;
+        const score = Math.max(0, Math.min(total, Number(data.score) || 0));
+        document.getElementById('totalScore').innerText = score;
+        const circ = 2 * Math.PI * 60;
+        const ring = document.getElementById('scoreRingFg');
+        ring.style.strokeDasharray = circ;
+        ring.style.strokeDashoffset = circ * (1 - score / total);
+
+        // 分项得分（横向进度条）
         const itemMap = {
         content: '内容',
         accuracy: '准确性',
@@ -404,10 +474,13 @@
         };
         let itemHtml = '';
         for (let key in data.item_score) {
+        const val = Number(data.item_score[key]) || 0;
+        const pct = Math.max(0, Math.min(100, (val / total) * 100));
         itemHtml += `
         <div class="score-item">
-        <div class="num">${data.item_score[key]}</div>
-        <div class="label">${itemMap[key] || key}</div>
+        <div class="label">${escapeHtml(itemMap[key] || key)}</div>
+        <div class="bar"><div class="bar-inner" style="width:${pct}%"></div></div>
+        <div class="num">${escapeHtml(val)}</div>
         </div>
         `;
         }
@@ -418,18 +491,18 @@
         data.error_list.forEach(item => {
         errorHtml += `
         <div class="error-item">
-        <div class="error-sentence">原句：${item.sentence}</div>
-        <div class="error-desc">问题：${item.error}</div>
-        <div class="error-fix">修正：${item.fix}</div>
+        <div class="error-sentence">原句：${escapeHtml(item.sentence)}</div>
+        <div class="error-desc">问题：${escapeHtml(item.error)}</div>
+        <div class="error-fix">修正：${escapeHtml(item.fix)}</div>
         </div>
         `;
         });
         document.getElementById('errorList').innerHTML = errorHtml;
 
-        // 润色范文
-        document.getElementById('rewriteContent').innerText = data.rewrite;
+        // 润色范文（textContent 保留换行，配合 white-space:pre-wrap 分段显示）
+        document.getElementById('rewriteContent').textContent = formatParagraphs(data.rewrite);
         // 提升建议
-        document.getElementById('suggestContent').innerText = data.suggest;
+        document.getElementById('suggestContent').textContent = data.suggest;
         }
     </script>
 </body>

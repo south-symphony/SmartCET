@@ -210,6 +210,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="common.css">
 </head>
 <body>
     <div class="header">
@@ -220,8 +221,46 @@
         </div>
     </div>
 
+    <nav class="topnav">
+        <div class="topnav-inner">
+            <a href="index.html" class="active">首页</a>
+            <a href="study.html">单词学习</a>
+            <a href="review.html">单词复习</a>
+            <a href="essay.html">作文批改</a>
+            <a href="library.html">词库</a>
+            <a href="history.html">学习记录</a>
+        </div>
+    </nav>
+
     <div class="container">
      
+        <div class="welcome">
+            <div>
+                <h2><span id="greetingText">你好</span>，<span id="welcomeName">同学</span> 👋</h2>
+                <p id="dateText">今天也要加油哦！</p>
+            </div>
+            <button class="cta" onclick="goStudy()">开始今日学习</button>
+        </div>
+
+        <div class="overview-grid">
+            <div class="overview-card c-green">
+                <div class="num" id="statMastered">-</div>
+                <div class="label">已掌握单词</div>
+            </div>
+            <div class="overview-card c-orange">
+                <div class="num" id="statEssay">-</div>
+                <div class="label">作文批改</div>
+            </div>
+            <div class="overview-card c-blue">
+                <div class="num" id="statAssessment">-</div>
+                <div class="label">测评次数</div>
+            </div>
+            <div class="overview-card c-purple">
+                <div class="num" id="statTarget">CET4</div>
+                <div class="label">备考目标</div>
+            </div>
+        </div>
+
         <div class="card">
             <div class="card-title">我的备考计划</div>
             <div id="planContent">
@@ -236,43 +275,85 @@
                 <div class="func-card" onclick="goEssay()">
                     <div class="icon">✍️</div>
                     <div class="name">作文智能批改</div>
+                    <div class="desc">AI 逐句纠错与润色</div>
                 </div>
                 <div class="func-card" onclick="goStudy()">
                     <div class="icon">📖</div>
                     <div class="name">单词学习</div>
+                    <div class="desc">每天 15 词，答对即掌握</div>
                 </div>
                 <div class="func-card" onclick="goReview()">
                     <div class="icon">🔁</div>
                     <div class="name">单词复习</div>
+                    <div class="desc">巩固已掌握的单词</div>
                 </div>
                 <div class="func-card" onclick="goLibrary()">
                     <div class="icon">📊</div>
                     <div class="name">词库掌握</div>
+                    <div class="desc">查看四六级词汇进度</div>
                 </div>
                 <div class="func-card" onclick="goHistory()">
                     <div class="icon">📚</div>
                     <div class="name">学习记录</div>
+                    <div class="desc">作文与测评历史</div>
                 </div>
                 <div class="func-card" onclick="goWord()">
                     <div class="icon">🔍</div>
                     <div class="name">单词查询</div>
+                    <div class="desc">查词义、例句与派生词</div>
                 </div>
 
             </div>
         </div>
     </div>
 
+    <script src="common.js"></script>
     <script>
-        const BASE_URL = "http://127.0.0.1:8000";
 
         // 检查登录状态
-        const userInfo = JSON.parse(localStorage.getItem('userInfo') || 'null');
+        const userInfo = getUserInfo();
         if (!userInfo) {
         alert('请先登录');
         window.location.href = 'login.html';
         } else {
         document.getElementById('usernameDisplay').innerText = userInfo.username;
+        document.getElementById('welcomeName').innerText = userInfo.username;
+        updateHeader();
+        loadStats();
         loadPlan();
+        }
+
+        // 问候语与日期
+        function updateHeader() {
+        const hour = new Date().getHours();
+        let g = '你好';
+        if (hour < 6) g = '夜深了';
+        else if (hour < 12) g = '早上好';
+        else if (hour < 14) g = '中午好';
+        else if (hour < 18) g = '下午好';
+        else g = '晚上好';
+        document.getElementById('greetingText').innerText = g;
+        const d = new Date();
+        const week = ['日', '一', '二', '三', '四', '五', '六'][d.getDay()];
+        document.getElementById('dateText').innerText = `今天是 ${d.getMonth() + 1}月${d.getDate()}日 星期${week}，继续加油！`;
+        }
+
+        // 加载学习统计
+        function loadStats() {
+        const level = userInfo.target_level || 'CET4';
+        document.getElementById('statTarget').innerText = level;
+        fetch(`${BASE_URL}/api/word/library?user_id=${userInfo.user_id}&level=${level}`)
+            .then(res => res.json())
+            .then(d => { if (d.code === 0) document.getElementById('statMastered').innerText = d.data.mastered; })
+            .catch(() => {});
+        fetch(`${BASE_URL}/api/essay/list?user_id=${userInfo.user_id}`)
+            .then(res => res.json())
+            .then(d => { if (d.code === 0) document.getElementById('statEssay').innerText = d.data.length; })
+            .catch(() => {});
+        fetch(`${BASE_URL}/api/assessment/list?user_id=${userInfo.user_id}`)
+            .then(res => res.json())
+            .then(d => { if (d.code === 0) document.getElementById('statAssessment').innerText = d.data.length; })
+            .catch(() => {});
         }
 
         // 加载当前备考计划
@@ -298,15 +379,15 @@
         <div class="label">每日复习</div>
         </div>
         <div class="plan-item">
-        <div class="num">${plan.essay_frequency}</div>
+        <div class="num">${escapeHtml(plan.essay_frequency)}</div>
         <div class="label">作文频率</div>
         </div>
         <div class="plan-item">
-        <div class="num">${userInfo.target_level}</div>
+        <div class="num">${escapeHtml(userInfo.target_level)}</div>
         <div class="label">备考目标</div>
         </div>
         </div>
-        <div class="plan-desc">${plan.plan_description}</div>
+        <div class="plan-desc">${escapeHtml(plan.plan_description)}</div>
         `;
         })
         .catch(() => {

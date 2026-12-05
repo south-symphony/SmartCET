@@ -1,8 +1,15 @@
+import json
+import re
+import random
+
 from passlib.context import CryptContext
-from fastapi import FastAPI
-from database import engine, Base, SessionLocal
+from fastapi import FastAPI, Depends
+from sqlalchemy.orm import Session
+from database import engine, Base, SessionLocal, get_db
 import models
+import schemas
 from fastapi.middleware.cors import CORSMiddleware
+from services.coze_service import coze_service
 
 
 
@@ -19,7 +26,6 @@ app = FastAPI(title="SmartCET 智能四六级备考系统")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -31,7 +37,6 @@ def health_check():
         "message": "SmartCET 后端服务运行正常",
         "status": "running"
     }
-from services.coze_service import coze_service
 
 @app.get("/test/word", summary="测试：调用单词智能体")
 def test_word_bot(word: str = "approach", level: str = "CET4"):
@@ -133,29 +138,39 @@ answer为正确选项下标，取值0到3。"""
         "data": {"questions": questions[:15]}
     }
 
-from fastapi import Depends
-from sqlalchemy.orm import Session
-from database import get_db
-import models, schemas
-import json
-import re
-import random
-
 @app.post("/api/essay/submit", summary="提交作文批改")
 def submit_essay(req: schemas.EssaySubmitReq, db: Session = Depends(get_db)):
    
-    prompt = f"目标:{req.target_level}\n作文:{req.essay_content}"
-    ai_result = coze_service.call_bot("essay", prompt)
+    try:
+        prompt = f"目标:{req.target_level}\n作文:{req.essay_content}"
+        ai_result = coze_service.call_bot("essay", prompt, user_id=str(req.user_id))
+        if isinstance(ai_result, str):
+            try:
+                ai_result = json.loads(ai_result)
+            except Exception:
+                raise ValueError("智能体返回了无法解析的文本")
+        if not isinstance(ai_result, dict):
+            raise ValueError("智能体返回格式错误")
+        try:
+            score = float(ai_result.get("score"))
+        except (TypeError, ValueError):
+            raise ValueError("智能体返回缺少有效的 score 字段")
+        item_score = ai_result.get("item_score") or {}
+        error_list = ai_result.get("error_list") or []
+        rewrite = ai_result.get("rewrite") or ""
+        suggest = ai_result.get("suggest") or ""
+    except Exception as e:
+        return {"code": 1, "message": f"作文批改失败：{e}"}
 
     essay_record = models.EssayRecord(
         user_id = req.user_id,
         target_level = req.target_level,
         essay_content = req.essay_content,
-        total_score = ai_result["score"],
-        score_detail = json.dumps(ai_result["item_score"], ensure_ascii=False),
-        error_list = json.dumps(ai_result["error_list"], ensure_ascii=False),
-        rewrite_content = ai_result["rewrite"],
-        suggestion = ai_result["suggest"]
+        total_score = score,
+        score_detail = json.dumps(item_score, ensure_ascii=False),
+        error_list = json.dumps(error_list, ensure_ascii=False),
+        rewrite_content = rewrite,
+        suggestion = suggest
     )
     db.add(essay_record)
     db.commit()
@@ -167,27 +182,58 @@ def submit_essay(req: schemas.EssaySubmitReq, db: Session = Depends(get_db)):
         "message": "批改成功",
         "data": {
             "record_id": essay_record.id,
-            "score": ai_result["score"],
-            "item_score": ai_result["item_score"],
-            "error_list": ai_result["error_list"],
-            "rewrite": ai_result["rewrite"],
-            "suggest": ai_result["suggest"]
+            "score": score,
+            "item_score": item_score,
+            "error_list": error_list,
+            "rewrite": rewrite,
+            "suggest": suggest
         }
     }
 @app.post("/api/assessment/submit", summary="提交测评并生成备考计划")
 def submit_assessment(req: schemas.AssessmentSubmitReq, db: Session = Depends(get_db)):
     
-    analysis_prompt = f"目标：{req.target_level}\n测评结果：词汇正确率{req.vocab_accuracy*100}%，阅读正确率{req.reading_accuracy*100}%，写作得分{req.writing_score}/15"
-    analysis_result = coze_service.call_bot("analysis", analysis_prompt)
+    # 写作环节：有作文内容则用作文智能体真实评分；失败回退到前端估算值
+    writing_score = req.writing_score
+    if req.essay_content and req.essay_content.strip():
+        try:
+            essay_prompt = f"目标:{req.target_level}\n作文:{req.essay_content}"
+            essay_result = coze_service.call_bot("essay", essay_prompt, user_id=str(req.user_id))
+            if isinstance(essay_result, str):
+                essay_result = json.loads(essay_result)
+            if isinstance(essay_result, dict) and essay_result.get("score") is not None:
+                writing_score = float(essay_result["score"])
+        except Exception:
+            pass
+
+    analysis_prompt = f"""目标：{req.target_level}
+测评结果：词汇正确率{req.vocab_accuracy*100}%，写作得分{writing_score}/15
+请分析学情并严格只返回JSON，不要任何解释文字，格式如下：
+{{"weak_module":["薄弱模块1","薄弱模块2"],"ability_level":"能力层级","summary":"学情总评一段话"}}"""
+    try:
+        analysis_result = coze_service.call_bot("analysis", analysis_prompt, user_id=str(req.user_id))
+        if isinstance(analysis_result, str):
+            try:
+                analysis_result = json.loads(analysis_result)
+            except Exception:
+                raise ValueError("智能体返回了无法解析的文本")
+        if not isinstance(analysis_result, dict):
+            raise ValueError("分析智能体返回格式错误")
+        weak_module = analysis_result.get("weak_module") or []
+        if isinstance(weak_module, str):
+            weak_module = [weak_module]
+        ability_level = analysis_result.get("ability_level") or "待提升"
+        summary = analysis_result.get("summary") or ""
+    except Exception as e:
+        return {"code": 1, "message": f"测评分析失败：{e}"}
 
   
     assessment = models.Assessment(
         user_id = req.user_id,
         vocab_accuracy = req.vocab_accuracy,
-        reading_accuracy = req.reading_accuracy,
-        writing_score = req.writing_score,
-        weak_module = json.dumps(analysis_result["weak_module"], ensure_ascii=False),
-        ability_level = analysis_result["ability_level"]
+        reading_accuracy = req.vocab_accuracy,
+        writing_score = writing_score,
+        weak_module = json.dumps(weak_module, ensure_ascii=False),
+        ability_level = ability_level
     )
     db.add(assessment)
     db.commit()
@@ -195,27 +241,46 @@ def submit_assessment(req: schemas.AssessmentSubmitReq, db: Session = Depends(ge
     
     plan_prompt = f"""目标：{req.target_level}
 每日学习时长：{req.daily_minutes}分钟
-测评结果：{analysis_result['summary']}
-薄弱模块：{','.join(analysis_result['weak_module'])}"""
-    plan_result = coze_service.call_bot("plan", plan_prompt)
+测评结果：{summary}
+薄弱模块：{','.join(weak_module)}
+请生成备考计划并严格只返回JSON，不要任何解释文字，格式如下：
+{{"daily_task":{{"new_word_count":20,"review_word_count":10,"essay_frequency":"每周2篇"}},"plan_description":"详细计划说明"}}"""
+    try:
+        plan_result = coze_service.call_bot("plan", plan_prompt, user_id=str(req.user_id))
+        if isinstance(plan_result, str):
+            try:
+                plan_result = json.loads(plan_result)
+            except Exception:
+                raise ValueError("智能体返回了无法解析的文本")
+        if not isinstance(plan_result, dict):
+            raise ValueError("计划智能体返回格式错误")
+        daily_task = plan_result.get("daily_task") or {}
+        if not isinstance(daily_task, dict):
+            raise ValueError("daily_task 字段格式错误")
+        new_word_count = int(daily_task.get("new_word_count") or 20)
+        review_word_count = int(daily_task.get("review_word_count") or 10)
+        essay_frequency = str(daily_task.get("essay_frequency") or "每周2篇")
+        plan_description = plan_result.get("plan_description") or ""
+    except Exception as e:
+        return {"code": 1, "message": f"备考计划生成失败：{e}"}
 
     
     exist_plan = db.query(models.StudyPlan).filter_by(user_id=req.user_id).first()
     if exist_plan:
-        exist_plan.new_word_count = plan_result["daily_task"]["new_word_count"]
-        exist_plan.review_word_count = plan_result["daily_task"]["review_word_count"]
-        exist_plan.essay_frequency = plan_result["daily_task"]["essay_frequency"]
-        exist_plan.plan_description = plan_result["plan_description"]
+        exist_plan.new_word_count = new_word_count
+        exist_plan.review_word_count = review_word_count
+        exist_plan.essay_frequency = essay_frequency
+        exist_plan.plan_description = plan_description
         db.commit()
         db.refresh(exist_plan)
         plan_record = exist_plan
     else:
         plan_record = models.StudyPlan(
             user_id = req.user_id,
-            new_word_count = plan_result["daily_task"]["new_word_count"],
-            review_word_count = plan_result["daily_task"]["review_word_count"],
-            essay_frequency = plan_result["daily_task"]["essay_frequency"],
-            plan_description = plan_result["plan_description"]
+            new_word_count = new_word_count,
+            review_word_count = review_word_count,
+            essay_frequency = essay_frequency,
+            plan_description = plan_description
         )
         db.add(plan_record)
         db.commit()
@@ -226,8 +291,19 @@ def submit_assessment(req: schemas.AssessmentSubmitReq, db: Session = Depends(ge
         "code": 0,
         "message": "测评完成，备考计划已生成",
         "data": {
-            "assessment": analysis_result,
-            "study_plan": plan_result
+            "assessment": {
+                "weak_module": weak_module,
+                "ability_level": ability_level,
+                "summary": summary
+            },
+            "study_plan": {
+                "daily_task": {
+                    "new_word_count": new_word_count,
+                    "review_word_count": review_word_count,
+                    "essay_frequency": essay_frequency
+                },
+                "plan_description": plan_description
+            }
         }
     }
 
@@ -332,7 +408,6 @@ def get_assessment_list(user_id: int, db: Session = Depends(get_db)):
         result.append({
             "id": item.id,
             "vocab_accuracy": item.vocab_accuracy,
-            "reading_accuracy": item.reading_accuracy,
             "writing_score": item.writing_score,
             "ability_level": item.ability_level,
             "weak_module": json.loads(item.weak_module),

@@ -59,12 +59,24 @@
             .task-grid { grid-template-columns: 1fr; gap: 10px; margin: 12px 0; }
         }
     </style>
+    <link rel="stylesheet" href="common.css">
 </head>
 <body>
     <div class="header">
         <h1>单词学习</h1>
         <a href="index.html" class="back-btn">返回首页</a>
     </div>
+
+    <nav class="topnav">
+        <div class="topnav-inner">
+            <a href="index.html">首页</a>
+            <a href="study.html" class="active">单词学习</a>
+            <a href="review.html">单词复习</a>
+            <a href="essay.html">作文批改</a>
+            <a href="library.html">词库</a>
+            <a href="history.html">学习记录</a>
+        </div>
+    </nav>
 
     <div class="container">
        
@@ -110,11 +122,11 @@
         </div>
     </div>
 
+    <script src="common.js"></script>
     <script>
-        const BASE_URL = "http://127.0.0.1:8000";
         const MODE = "new";
         const LETTERS = ["A", "B", "C", "D"];
-        const userInfo = JSON.parse(localStorage.getItem('userInfo') || 'null');
+        const userInfo = getUserInfo();
         if (!userInfo) { alert('请先登录'); window.location.href = 'login.html'; }
 
         let QUESTIONS = [];
@@ -169,7 +181,12 @@
             list.innerHTML = '';
             q.options.forEach((opt, i) => {
                 const btn = document.createElement('button');
-                btn.className = 'option-btn' + (answers[currentIndex] === i ? ' selected' : '');
+                let cls = 'option-btn';
+                if (answers[currentIndex] !== null) {
+                    if (i === q.answer) cls += ' correct';
+                    else if (i === answers[currentIndex]) cls += ' wrong';
+                }
+                btn.className = cls;
                 btn.innerHTML = `<span class="letter">${LETTERS[i]}</span><span>${opt}</span>`;
                 btn.onclick = () => selectOption(i);
                 list.appendChild(btn);
@@ -180,7 +197,11 @@
             nextBtn.innerText = currentIndex === total - 1 ? '提交本组练习' : '下一题';
         }
 
-        function selectOption(i) { answers[currentIndex] = i; renderQuestion(); }
+        function selectOption(i) {
+            if (answers[currentIndex] !== null) return;
+            answers[currentIndex] = i;
+            renderQuestion();
+        }
 
         function goPrev() { if (currentIndex > 0) { currentIndex--; renderQuestion(); } }
 

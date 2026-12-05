@@ -10,7 +10,7 @@ class User(Base):
     password_hash = Column(String(255), nullable=False)
     target_level = Column(String(10), default="CET4")
     create_time = Column(DateTime, default=datetime.now)
-    update_time = Column(DateTime, default=datetime.now)
+    update_time = Column(DateTime, default=datetime.now, onupdate=datetime.now)
     is_deleted = Column(Integer, default=0)
 
 
@@ -35,7 +35,7 @@ class StudyPlan(Base):
     essay_frequency = Column(String(50), nullable=False)
     plan_description = Column(Text, nullable=False)
     create_time = Column(DateTime, default=datetime.now)
-    update_time = Column(DateTime, default=datetime.now)
+    update_time = Column(DateTime, default=datetime.now, onupdate=datetime.now)
 
 
 class WordRecord(Base):
@@ -46,7 +46,7 @@ class WordRecord(Base):
     status = Column(Integer, nullable=False)
     review_count = Column(Integer, default=0)
     create_time = Column(DateTime, default=datetime.now)
-    update_time = Column(DateTime, default=datetime.now)
+    update_time = Column(DateTime, default=datetime.now, onupdate=datetime.now)
 
 
 class WordBank(Base):
