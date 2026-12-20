@@ -1,4 +1,10 @@
+import json
+from pathlib import Path
+
 from models import WordBank
+
+
+DATA_FILE = Path(__file__).resolve().parent / "data" / "word_bank.json"
 
 
 CET4_WORDS = [
@@ -205,41 +211,47 @@ CET6_WORDS = [
 ]
 
 
+def _load_extra_words():
+    """读取扩展词库（data/word_bank.json，来源：ECDICT + qwerty-learner 四六级词表）"""
+    if not DATA_FILE.exists():
+        return [], []
+    try:
+        data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+    except Exception as e:
+        print(f"[WARN] 扩展词库读取失败，跳过: {e}")
+        return [], []
+    return data.get("CET4", []), data.get("CET6", [])
+
+
 def init_seed_words(db):
     """增量灌入词库种子，已存在的单词自动跳过，接收外部传入的db会话"""
     try:
-        
-        for item in CET4_WORDS:
-            exists = db.query(WordBank).filter(
-                WordBank.word == item["word"],
-                WordBank.level == "CET4"
-            ).first()
-            if not exists:
-                new_word = WordBank(
-                    word=item["word"],
-                    phonetic=item["phonetic"],
-                    meaning=item["meaning"],
-                    level="CET4"
-                )
-                db.add(new_word)
+        existing = {w[0].strip().lower() for w in db.query(WordBank.word).all()}
+        extra4, extra6 = _load_extra_words()
+        added = 0
 
-       
-        for item in CET6_WORDS:
-            exists = db.query(WordBank).filter(
-                WordBank.word == item["word"],
-                WordBank.level == "CET6"
-            ).first()
-            if not exists:
-                new_word = WordBank(
-                    word=item["word"],
-                    phonetic=item["phonetic"],
-                    meaning=item["meaning"],
-                    level="CET6"
-                )
-                db.add(new_word)
+        for level, base_words, extra_words in (
+            ("CET4", CET4_WORDS, extra4),
+            ("CET6", CET6_WORDS, extra6),
+        ):
+            for item in list(base_words) + list(extra_words):
+                word = str(item.get("word", "")).strip()
+                if not word:
+                    continue
+                key = word.lower()
+                if key in existing:
+                    continue
+                existing.add(key)
+                db.add(WordBank(
+                    word=word,
+                    phonetic=item.get("phonetic", ""),
+                    meaning=item.get("meaning", ""),
+                    level=level
+                ))
+                added += 1
 
         db.commit()
-        print("[OK] 词库种子同步完成")
+        print(f"[OK] 词库种子同步完成，本次新增 {added} 词")
     except Exception as e:
         db.rollback()
         print(f"[ERROR] 同步失败: {e}")

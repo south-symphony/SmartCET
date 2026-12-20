@@ -314,7 +314,7 @@
         btn.disabled = true;
         btn.innerText = '查询中...';
 
-        fetch(`${BASE_URL}/test/word?word=${encodeURIComponent(word)}&level=${level}`)
+        authFetch(`${BASE_URL}/api/word/query?word=${encodeURIComponent(word)}&level=${level}`)
         .then(res => res.json())
         .then(data => {
         if (data.code === 0) {

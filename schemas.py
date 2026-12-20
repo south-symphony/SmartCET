@@ -11,8 +11,13 @@ def _check_level(v: str) -> str:
     return v
 
 
+def _strip_str(v):
+    """去掉首尾空白（字符串以外的类型原样返回，交给后续类型校验）"""
+    return v.strip() if isinstance(v, str) else v
+
+
 class EssaySubmitReq(BaseModel):
-    user_id: int
+    # 不再接收客户端传入的 user_id，当前用户身份统一从登录 Token 中获取
     target_level: str
     essay_content: str = Field(min_length=1, max_length=5000)
 
@@ -23,7 +28,6 @@ class EssaySubmitReq(BaseModel):
 
 
 class AssessmentSubmitReq(BaseModel):
-    user_id: int
     target_level: str
     vocab_accuracy: float = Field(ge=0, le=1)
     writing_score: float = Field(default=0, ge=0, le=15)
@@ -41,6 +45,12 @@ class UserRegisterReq(BaseModel):
     password: str = Field(min_length=6, max_length=100)
     target_level: str = "CET4"
 
+    @field_validator("username", "password", mode="before")
+    @classmethod
+    def _v_strip(cls, v):
+        # 先去掉首尾空白再校验长度，防止 "   " 这类纯空格用户名/密码通过
+        return _strip_str(v)
+
     @field_validator("target_level")
     @classmethod
     def _v_level(cls, v):
@@ -48,8 +58,13 @@ class UserRegisterReq(BaseModel):
 
 
 class UserLoginReq(BaseModel):
-    username: str
-    password: str
+    username: str = Field(min_length=2, max_length=50)
+    password: str = Field(min_length=6, max_length=100)
+
+    @field_validator("username", "password", mode="before")
+    @classmethod
+    def _v_strip(cls, v):
+        return _strip_str(v)
 
 
 class WordAnswer(BaseModel):
@@ -58,7 +73,6 @@ class WordAnswer(BaseModel):
 
 
 class WordSubmitReq(BaseModel):
-    user_id: int
     level: str
     mode: str = "new"
     answers: List[WordAnswer]

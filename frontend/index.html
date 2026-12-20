@@ -342,15 +342,15 @@
         function loadStats() {
         const level = userInfo.target_level || 'CET4';
         document.getElementById('statTarget').innerText = level;
-        fetch(`${BASE_URL}/api/word/library?user_id=${userInfo.user_id}&level=${level}`)
+        authFetch(`${BASE_URL}/api/word/stats?level=${level}`)
             .then(res => res.json())
             .then(d => { if (d.code === 0) document.getElementById('statMastered').innerText = d.data.mastered; })
             .catch(() => {});
-        fetch(`${BASE_URL}/api/essay/list?user_id=${userInfo.user_id}`)
+        authFetch(`${BASE_URL}/api/essay/list`)
             .then(res => res.json())
             .then(d => { if (d.code === 0) document.getElementById('statEssay').innerText = d.data.length; })
             .catch(() => {});
-        fetch(`${BASE_URL}/api/assessment/list?user_id=${userInfo.user_id}`)
+        authFetch(`${BASE_URL}/api/assessment/list`)
             .then(res => res.json())
             .then(d => { if (d.code === 0) document.getElementById('statAssessment').innerText = d.data.length; })
             .catch(() => {});
@@ -358,7 +358,7 @@
 
         // 加载当前备考计划
         function loadPlan() {
-        fetch(`${BASE_URL}/api/plan/current?user_id=${userInfo.user_id}`)
+        authFetch(`${BASE_URL}/api/plan/current`)
         .then(res => res.json())
         .then(data => {
         const box = document.getElementById('planContent');

@@ -266,7 +266,7 @@
 
         // 登录后判定新老用户：查备考计划，有计划=老用户进首页，无计划=新用户去入学测评
         function redirectAfterLogin(user) {
-        fetch(`${BASE_URL}/api/plan/current?user_id=${user.user_id}`)
+        authFetch(`${BASE_URL}/api/plan/current`)
         .then(res => res.json())
         .then(planData => {
         if (planData.code === 0) {

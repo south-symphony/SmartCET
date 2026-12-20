@@ -32,22 +32,22 @@ def run():
         # 1) 智能体调用直接抛异常（模拟网络/PAT/超时错误）
         main.coze_service.call_bot = lambda *a, **k: (_ for _ in ()).throw(Exception("模拟网络超时"))
         show("作文：call_bot 抛异常", main.submit_essay(
-            schemas.EssaySubmitReq(user_id=TEST_USER, target_level="CET4", essay_content="test"), db))
+            schemas.EssaySubmitReq(target_level="CET4", essay_content="test"), TEST_USER, db))
 
         # 2) 返回 None（智能体没有任何有效回复）
         main.coze_service.call_bot = lambda *a, **k: None
         show("作文：返回 None", main.submit_essay(
-            schemas.EssaySubmitReq(user_id=TEST_USER, target_level="CET4", essay_content="test"), db))
+            schemas.EssaySubmitReq(target_level="CET4", essay_content="test"), TEST_USER, db))
 
         # 3) 返回一段非 JSON 的文本
         main.coze_service.call_bot = lambda *a, **k: "抱歉，我暂时无法处理这个请求"
         show("作文：返回非 JSON 文本", main.submit_essay(
-            schemas.EssaySubmitReq(user_id=TEST_USER, target_level="CET4", essay_content="test"), db))
+            schemas.EssaySubmitReq(target_level="CET4", essay_content="test"), TEST_USER, db))
 
         # 4) 返回 dict 但缺少 score 字段
         main.coze_service.call_bot = lambda *a, **k: {"item_score": {}, "error_list": [], "rewrite": "", "suggest": ""}
         show("作文：缺 score 字段", main.submit_essay(
-            schemas.EssaySubmitReq(user_id=TEST_USER, target_level="CET4", essay_content="test"), db))
+            schemas.EssaySubmitReq(target_level="CET4", essay_content="test"), TEST_USER, db))
 
         # 5) 分析智能体缺 summary（旧版会 KeyError → 500，现在应降级成功）
         calls = {"n": 0}
@@ -61,8 +61,8 @@ def run():
 
         main.coze_service.call_bot = analysis_ok_plan_ok
         show("测评：分析缺 summary（应成功）", main.submit_assessment(
-            schemas.AssessmentSubmitReq(user_id=TEST_USER, target_level="CET4", vocab_accuracy=0.6,
-                                        writing_score=8, daily_minutes=40), db))
+            schemas.AssessmentSubmitReq(target_level="CET4", vocab_accuracy=0.6,
+                                        writing_score=8, daily_minutes=40), TEST_USER, db))
 
         # 6) 分析正常，但计划返回的 daily_task 不是对象（应报“备考计划生成失败”）
         calls2 = {"n": 0}
@@ -75,8 +75,8 @@ def run():
 
         main.coze_service.call_bot = analysis_ok_plan_bad
         show("测评：计划返回异常 daily_task（应报错）", main.submit_assessment(
-            schemas.AssessmentSubmitReq(user_id=TEST_USER, target_level="CET4", vocab_accuracy=0.6,
-                                        writing_score=8, daily_minutes=40), db))
+            schemas.AssessmentSubmitReq(target_level="CET4", vocab_accuracy=0.6,
+                                        writing_score=8, daily_minutes=40), TEST_USER, db))
     finally:
         cleanup(db)
         db.close()

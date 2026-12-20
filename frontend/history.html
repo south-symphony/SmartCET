@@ -384,7 +384,7 @@
 
         // 加载作文记录
         function loadEssayList() {
-        fetch(`${BASE_URL}/api/essay/list?user_id=${userInfo.user_id}`)
+        authFetch(`${BASE_URL}/api/essay/list`)
         .then(res => res.json())
         .then(data => {
         const box = document.getElementById('essayList');
@@ -413,7 +413,7 @@
 
         // 加载测评记录
         function loadAssessmentList() {
-        fetch(`${BASE_URL}/api/assessment/list?user_id=${userInfo.user_id}`)
+        authFetch(`${BASE_URL}/api/assessment/list`)
         .then(res => res.json())
         .then(data => {
         const box = document.getElementById('assessmentList');
@@ -441,7 +441,7 @@
 
         // 查看作文详情
         function showEssayDetail(recordId) {
-        fetch(`${BASE_URL}/api/essay/detail?record_id=${recordId}`)
+        authFetch(`${BASE_URL}/api/essay/detail?record_id=${recordId}`)
         .then(res => res.json())
         .then(data => {
         if (data.code !== 0) {

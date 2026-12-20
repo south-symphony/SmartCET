@@ -31,6 +31,18 @@
         .progress-inner { height: 100%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 5px; transition: width 0.3s; }
         .progress-text { font-size: 13px; color: #666; margin-bottom: 8px; }
 
+        .filter-bar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+        .filter-bar input, .filter-bar select {
+            padding: 8px 12px; border: 1px solid #dcdfe6; border-radius: 6px; font-size: 14px; outline: none;
+        }
+        .filter-bar input { flex: 1; min-width: 180px; }
+        .filter-bar input:focus, .filter-bar select:focus { border-color: #667eea; }
+        .filter-bar button {
+            padding: 8px 18px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; color: #fff;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .result-info { font-size: 13px; color: #999; margin-bottom: 10px; }
+
         .word-list { display: flex; flex-direction: column; gap: 10px; }
         .word-item { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border: 1px solid #eee; border-radius: 8px; gap: 12px; }
         .word-item .left { flex: 1; }
@@ -41,6 +53,13 @@
         .tag.mastered { background: #f6ffed; color: #52c41a; border: 1px solid #b7eb8a; }
         .tag.unmastered { background: #fff1f0; color: #ff4d4f; border: 1px solid #ffa39e; }
         .empty { text-align: center; color: #999; padding: 40px 0; }
+
+        .pagination { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 18px; font-size: 14px; color: #666; }
+        .pagination button {
+            padding: 6px 14px; border: 1px solid #667eea; background: #fff; color: #667eea; border-radius: 6px; cursor: pointer; font-size: 14px;
+        }
+        .pagination button:disabled { border-color: #ddd; color: #bbb; cursor: not-allowed; }
+        .pagination button:not(:disabled):hover { background: #f0f3ff; }
 
         @media (max-width: 768px) {
             .header { padding: 12px 16px; }
@@ -94,7 +113,22 @@
 
         <div class="card">
             <div class="card-title">单词明细</div>
+            <div class="filter-bar">
+                <input type="text" id="keywordInput" placeholder="搜索单词或释义，例如 abandon" maxlength="50" onkeydown="if(event.key==='Enter') searchWords()">
+                <select id="statusSelect" onchange="searchWords()">
+                    <option value="all">全部状态</option>
+                    <option value="mastered">已掌握</option>
+                    <option value="unmastered">未掌握</option>
+                </select>
+                <button type="button" onclick="searchWords()">搜索</button>
+            </div>
+            <div class="result-info" id="resultInfo"></div>
             <div class="word-list" id="wordList"><div class="empty">加载中...</div></div>
+            <div class="pagination" id="pagination" style="display:none;">
+                <button type="button" id="prevBtn" onclick="goPage(currentPage - 1)">上一页</button>
+                <span id="pageInfo">第 1 / 1 页</span>
+                <button type="button" id="nextBtn" onclick="goPage(currentPage + 1)">下一页</button>
+            </div>
         </div>
     </div>
 
@@ -104,41 +138,93 @@
         if (!userInfo) { alert('请先登录'); window.location.href = 'login.html'; }
 
         let currentLevel = userInfo.target_level === 'CET6' ? 'CET6' : 'CET4';
+        let currentPage = 1;
+        const PAGE_SIZE = 50;
+        let currentKeyword = '';
+        let currentStatus = 'all';
 
         function switchLevel(level) {
             currentLevel = level;
+            currentPage = 1;
             document.getElementById('tabCET4').classList.toggle('active', level === 'CET4');
             document.getElementById('tabCET6').classList.toggle('active', level === 'CET6');
             loadLibrary();
         }
 
+        // 点击搜索 / 回车 / 切换状态时都回到第一页重新查
+        function searchWords() {
+            currentKeyword = document.getElementById('keywordInput').value.trim();
+            currentStatus = document.getElementById('statusSelect').value;
+            currentPage = 1;
+            loadLibrary();
+        }
+
+        function goPage(page) {
+            if (page < 1) return;
+            currentPage = page;
+            loadLibrary();
+        }
+
         function loadLibrary() {
-            fetch(`${BASE_URL}/api/word/library?user_id=${userInfo.user_id}&level=${currentLevel}`)
+            // 统计用轻量接口，单词明细走分页接口，每次只取一页（默认 50 条），避免一次传输几千个单词
+            authFetch(`${BASE_URL}/api/word/stats?level=${currentLevel}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.code !== 0) return;
+                    const s = data.data;
+                    document.getElementById('totalNum').innerText = s.total;
+                    document.getElementById('masteredNum').innerText = s.mastered;
+                    document.getElementById('unmasteredNum').innerText = s.unmastered;
+                    const rate = s.total > 0 ? Math.round((s.mastered / s.total) * 100) : 0;
+                    document.getElementById('progressText').innerText = `掌握率 ${rate}%`;
+                    document.getElementById('progressInner').style.width = rate + '%';
+                })
+                .catch(() => {});
+
+            const params = new URLSearchParams({
+                level: currentLevel,
+                page: String(currentPage),
+                page_size: String(PAGE_SIZE),
+                keyword: currentKeyword,
+                status: currentStatus
+            });
+            authFetch(`${BASE_URL}/api/word/library?${params.toString()}`)
                 .then(res => res.json())
                 .then(data => {
                     if (data.code !== 0) { alert(data.message || '加载失败'); return; }
                     const d = data.data;
-                    document.getElementById('totalNum').innerText = d.total;
-                    document.getElementById('masteredNum').innerText = d.mastered;
-                    document.getElementById('unmasteredNum').innerText = d.unmastered;
-                    const rate = d.total > 0 ? Math.round((d.mastered / d.total) * 100) : 0;
-                    document.getElementById('progressText').innerText = `掌握率 ${rate}%`;
-                    document.getElementById('progressInner').style.width = rate + '%';
-
                     const list = document.getElementById('wordList');
-                    if (!d.words || d.words.length === 0) {
-                        list.innerHTML = '<div class="empty">该等级暂无词库数据</div>';
+                    const pagination = document.getElementById('pagination');
+
+                    document.getElementById('resultInfo').innerText =
+                        `共匹配 ${d.matched} 个单词` + (currentKeyword ? `（关键词：${currentKeyword}）` : '');
+
+                    if (d.matched === 0) {
+                        list.innerHTML = '<div class="empty">没有符合条件的单词</div>';
+                        pagination.style.display = 'none';
                         return;
                     }
+                    // 删除最后一页数据等边界情况下自动回到最后一页
+                    if (currentPage > d.pages && d.pages > 0) {
+                        currentPage = d.pages;
+                        loadLibrary();
+                        return;
+                    }
+
                     list.innerHTML = d.words.map(w => `
                         <div class="word-item">
                             <div class="left">
-                                <div><span class="w">${w.word}</span><span class="ph">${w.phonetic || ''}</span></div>
-                                <div class="m">${w.meaning}</div>
+                                <div><span class="w">${escapeHtml(w.word)}</span><span class="ph">${escapeHtml(w.phonetic || '')}</span></div>
+                                <div class="m">${escapeHtml(w.meaning || '')}</div>
                             </div>
                             <span class="tag ${w.mastered ? 'mastered' : 'unmastered'}">${w.mastered ? '已掌握' : '未掌握'}</span>
                         </div>
                     `).join('');
+
+                    pagination.style.display = 'flex';
+                    document.getElementById('pageInfo').innerText = `第 ${d.page} / ${d.pages} 页`;
+                    document.getElementById('prevBtn').disabled = d.page <= 1;
+                    document.getElementById('nextBtn').disabled = d.page >= d.pages;
                 })
                 .catch(() => { document.getElementById('wordList').innerHTML = '<div class="empty">加载失败，请检查后端服务</div>'; });
         }

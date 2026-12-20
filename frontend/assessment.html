@@ -483,7 +483,7 @@
             const level = document.getElementById('targetLevel').value;
             document.getElementById('questionText').innerText = '题目加载中...';
             document.getElementById('optionList').innerHTML = '';
-            fetch(`${BASE_URL}/api/assessment/questions?level=${level}`)
+            authFetch(`${BASE_URL}/api/assessment/questions?level=${level}`)
                 .then(res => res.json())
                 .then(data => {
                     if (data.code === 0 && data.data && Array.isArray(data.data.questions) && data.data.questions.length === 15) {
@@ -608,11 +608,10 @@
             btn.disabled = true;
             btn.innerText = '评分并分析中，请稍候...';
 
-            fetch(`${BASE_URL}/api/assessment/submit`, {
+            authFetch(`${BASE_URL}/api/assessment/submit`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    user_id: userInfo.user_id,
                     target_level,
                     vocab_accuracy,
                     writing_score,

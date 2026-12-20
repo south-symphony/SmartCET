@@ -427,11 +427,10 @@
         btn.disabled = true;
         btn.innerText = '批改中，请稍候...';
 
-        fetch(`${BASE_URL}/api/essay/submit`, {
+        authFetch(`${BASE_URL}/api/essay/submit`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-        user_id: userInfo.user_id,
         target_level,
         essay_content
         })
